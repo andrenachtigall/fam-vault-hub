@@ -17,7 +17,7 @@ type State = {
   transacoes: Transacao[];
   usuarioLogadoId: string;
   addMembro: (m: Omit<Membro, "id" | "totalContribuido" | "btcAcumulado" | "status" | "entradaEm" | "iniciais" | "avatarCor"> & { iniciais?: string; avatarCor?: string }) => void;
-  addProposta: (p: Omit<Proposta, "id" | "criadaEm" | "votos" | "status"> & { prazoDias?: number }) => void;
+  addProposta: (p: Omit<Proposta, "id" | "criadaEm" | "votos" | "status" | "prazoVotacao"> & { prazoDias?: number }) => void;
   votar: (propostaId: string, voto: Voto["voto"]) => void;
   setContribuicao: (membroId: string, valor: number) => void;
 };
