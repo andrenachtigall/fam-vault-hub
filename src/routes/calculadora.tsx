@@ -500,23 +500,23 @@ function CalculadoraPage() {
                       <stop offset="100%" stopColor="#3B82F6" stopOpacity={0} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid stroke="hsl(var(--border))" strokeDasharray="3 3" vertical={false} />
+                  <CartesianGrid stroke="#1F2D45" strokeDasharray="3 3" vertical={false} />
                   <XAxis
                     dataKey="mes"
                     tickFormatter={(m: number) => (m % 12 === 0 ? `Ano ${m / 12}` : "")}
-                    tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }}
+                    tick={{ fill: "#9CA3AF", fontSize: 11 }}
                     interval="preserveStartEnd"
                   />
                   <YAxis
                     yAxisId="left"
-                    tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }}
+                    tick={{ fill: "#9CA3AF", fontSize: 11 }}
                     tickFormatter={(v: number) => fmtAbrev(v)}
                     width={60}
                   />
                   <YAxis
                     yAxisId="right"
                     orientation="right"
-                    tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }}
+                    tick={{ fill: "#9CA3AF", fontSize: 11 }}
                     tickFormatter={(v: number) => fmtAbrev(v)}
                     width={60}
                   />
@@ -540,9 +540,9 @@ function CalculadoraPage() {
                   <ReferenceLine
                     yAxisId="left"
                     y={meta}
-                    stroke="hsl(var(--muted-foreground))"
+                    stroke="#9CA3AF"
                     strokeDasharray="4 4"
-                    label={{ value: `Meta: ${fmtAbrev(meta)}`, position: "insideTopRight", fill: "hsl(var(--muted-foreground))", fontSize: 11 }}
+                    label={{ value: `Meta: ${fmtAbrev(meta)}`, position: "insideTopRight", fill: "#9CA3AF", fontSize: 11 }}
                   />
                   <Area
                     yAxisId="left"
