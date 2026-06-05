@@ -7,6 +7,7 @@ import {
   Wallet,
   Shield,
   Settings,
+  Calculator,
 } from "lucide-react";
 import { Avatar } from "./Avatar";
 import { useStore } from "@/lib/store";
@@ -16,6 +17,7 @@ const nav = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard },
   { to: "/membros", label: "Membros", icon: Users },
   { to: "/contribuicoes", label: "Contribuições", icon: TrendingUp },
+  { to: "/calculadora", label: "Calculadora", icon: Calculator },
   { to: "/propostas", label: "Propostas", icon: Vote },
   { to: "/carteira", label: "Carteira", icon: Wallet },
 ] as const;
@@ -75,14 +77,23 @@ export function AppSidebar() {
   );
 }
 
+const bottomNav = [
+  { to: "/", label: "Dashboard", icon: LayoutDashboard },
+  { to: "/contribuicoes", label: "Contribuições", icon: TrendingUp },
+  { to: "/calculadora", label: "Calculadora", icon: Calculator },
+  { to: "/propostas", label: "Propostas", icon: Vote },
+  { to: "/carteira", label: "Carteira", icon: Wallet },
+] as const;
+
 export function BottomNav() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   return (
     <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-sidebar border-t border-sidebar-border">
       <div className="grid grid-cols-5">
-        {nav.map((item) => {
+        {bottomNav.map((item) => {
           const active = pathname === item.to;
           const Icon = item.icon;
+          const isCenter = item.to === "/calculadora";
           return (
             <Link
               key={item.to}
@@ -90,9 +101,10 @@ export function BottomNav() {
               className={cn(
                 "flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium transition",
                 active ? "text-primary" : "text-muted-foreground",
+                isCenter && !active && "text-foreground",
               )}
             >
-              <Icon size={20} />
+              <Icon size={isCenter ? 22 : 20} />
               <span>{item.label}</span>
             </Link>
           );
