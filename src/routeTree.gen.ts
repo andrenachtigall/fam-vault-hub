@@ -13,6 +13,7 @@ import { Route as PropostasRouteImport } from './routes/propostas'
 import { Route as MembrosRouteImport } from './routes/membros'
 import { Route as ContribuicoesRouteImport } from './routes/contribuicoes'
 import { Route as CarteiraRouteImport } from './routes/carteira'
+import { Route as CalculadoraRouteImport } from './routes/calculadora'
 import { Route as IndexRouteImport } from './routes/index'
 
 const PropostasRoute = PropostasRouteImport.update({
@@ -35,6 +36,11 @@ const CarteiraRoute = CarteiraRouteImport.update({
   path: '/carteira',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CalculadoraRoute = CalculadoraRouteImport.update({
+  id: '/calculadora',
+  path: '/calculadora',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
@@ -43,6 +49,7 @@ const IndexRoute = IndexRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/calculadora': typeof CalculadoraRoute
   '/carteira': typeof CarteiraRoute
   '/contribuicoes': typeof ContribuicoesRoute
   '/membros': typeof MembrosRoute
@@ -50,6 +57,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/calculadora': typeof CalculadoraRoute
   '/carteira': typeof CarteiraRoute
   '/contribuicoes': typeof ContribuicoesRoute
   '/membros': typeof MembrosRoute
@@ -58,6 +66,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/calculadora': typeof CalculadoraRoute
   '/carteira': typeof CarteiraRoute
   '/contribuicoes': typeof ContribuicoesRoute
   '/membros': typeof MembrosRoute
@@ -65,12 +74,25 @@ export interface FileRoutesById {
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/carteira' | '/contribuicoes' | '/membros' | '/propostas'
+  fullPaths:
+    | '/'
+    | '/calculadora'
+    | '/carteira'
+    | '/contribuicoes'
+    | '/membros'
+    | '/propostas'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/carteira' | '/contribuicoes' | '/membros' | '/propostas'
+  to:
+    | '/'
+    | '/calculadora'
+    | '/carteira'
+    | '/contribuicoes'
+    | '/membros'
+    | '/propostas'
   id:
     | '__root__'
     | '/'
+    | '/calculadora'
     | '/carteira'
     | '/contribuicoes'
     | '/membros'
@@ -79,6 +101,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  CalculadoraRoute: typeof CalculadoraRoute
   CarteiraRoute: typeof CarteiraRoute
   ContribuicoesRoute: typeof ContribuicoesRoute
   MembrosRoute: typeof MembrosRoute
@@ -115,6 +138,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CarteiraRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/calculadora': {
+      id: '/calculadora'
+      path: '/calculadora'
+      fullPath: '/calculadora'
+      preLoaderRoute: typeof CalculadoraRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/': {
       id: '/'
       path: '/'
@@ -127,6 +157,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  CalculadoraRoute: CalculadoraRoute,
   CarteiraRoute: CarteiraRoute,
   ContribuicoesRoute: ContribuicoesRoute,
   MembrosRoute: MembrosRoute,
@@ -135,3 +166,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
