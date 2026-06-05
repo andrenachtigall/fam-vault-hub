@@ -7,6 +7,7 @@ import {
   Wallet,
   Shield,
   Settings,
+  Calculator,
 } from "lucide-react";
 import { Avatar } from "./Avatar";
 import { useStore } from "@/lib/store";
@@ -16,6 +17,7 @@ const nav = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard },
   { to: "/membros", label: "Membros", icon: Users },
   { to: "/contribuicoes", label: "Contribuições", icon: TrendingUp },
+  { to: "/calculadora", label: "Calculadora", icon: Calculator },
   { to: "/propostas", label: "Propostas", icon: Vote },
   { to: "/carteira", label: "Carteira", icon: Wallet },
 ] as const;
