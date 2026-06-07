@@ -347,7 +347,7 @@ function CalculadoraPage() {
             />
             <p className="text-xs text-muted-foreground">
               {precoFonte === "api" && precoAtualizadoEm
-                ? `Cotação ao vivo (CoinGecko) — ${precoAtualizadoEm.toLocaleTimeString("pt-BR")}`
+                ? `Cotação ao vivo (CoinGecko) — atualizado ${precoAtualizadoEm.toLocaleTimeString("pt-BR")} · próxima em ${countdownLabel}`
                 : "Ajuste conforme o preço de mercado atual"}
             </p>
           </div>
