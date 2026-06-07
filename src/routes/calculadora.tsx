@@ -172,10 +172,25 @@ function CalculadoraPage() {
     }
   };
 
+  const [agora, setAgora] = useState<Date>(new Date());
+
   useEffect(() => {
     buscarPrecoAtual();
+    const refreshId = setInterval(buscarPrecoAtual, 10 * 60 * 1000); // 10 min
+    const tickId = setInterval(() => setAgora(new Date()), 1000);
+    return () => {
+      clearInterval(refreshId);
+      clearInterval(tickId);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const segundosRestantes = precoAtualizadoEm
+    ? Math.max(0, 600 - Math.floor((agora.getTime() - precoAtualizadoEm.getTime()) / 1000))
+    : 600;
+  const minRest = Math.floor(segundosRestantes / 60);
+  const secRest = segundosRestantes % 60;
+  const countdownLabel = `${minRest}:${secRest.toString().padStart(2, "0")}`;
   const [cenarioId, setCenarioId] = useState<CenarioId>("historico");
   const [customRetorno, setCustomRetorno] = useState(40);
   const [modoGrafico, setModoGrafico] = useState<"mensal" | "anual">("anual");
