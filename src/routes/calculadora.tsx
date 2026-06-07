@@ -146,6 +146,36 @@ function CalculadoraPage() {
   const [aporte, setAporte] = useState(500);
   const [anos, setAnos] = useState(10);
   const [precoBTC, setPrecoBTC] = useState(PRECO_BTC_DEFAULT);
+  const [precoLoading, setPrecoLoading] = useState(false);
+  const [precoFonte, setPrecoFonte] = useState<"manual" | "api">("manual");
+  const [precoAtualizadoEm, setPrecoAtualizadoEm] = useState<Date | null>(null);
+
+  const buscarPrecoAtual = async () => {
+    setPrecoLoading(true);
+    try {
+      // CoinGecko public API — no key required, CORS-enabled
+      const res = await fetch(
+        "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=brl",
+      );
+      if (!res.ok) throw new Error("Falha na resposta");
+      const json = await res.json();
+      const valor = json?.bitcoin?.brl;
+      if (typeof valor !== "number") throw new Error("Resposta inválida");
+      setPrecoBTC(Math.round(valor));
+      setPrecoFonte("api");
+      setPrecoAtualizadoEm(new Date());
+      toast.success(`Preço do BTC atualizado: ${fmtBRL(Math.round(valor))}`);
+    } catch (e) {
+      toast.error("Não foi possível buscar o preço atual. Tente novamente.");
+    } finally {
+      setPrecoLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    buscarPrecoAtual();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [cenarioId, setCenarioId] = useState<CenarioId>("historico");
   const [customRetorno, setCustomRetorno] = useState(40);
   const [modoGrafico, setModoGrafico] = useState<"mensal" | "anual">("anual");
