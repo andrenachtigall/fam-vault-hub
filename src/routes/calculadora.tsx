@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Area,
   AreaChart,
@@ -146,6 +146,36 @@ function CalculadoraPage() {
   const [aporte, setAporte] = useState(500);
   const [anos, setAnos] = useState(10);
   const [precoBTC, setPrecoBTC] = useState(PRECO_BTC_DEFAULT);
+  const [precoLoading, setPrecoLoading] = useState(false);
+  const [precoFonte, setPrecoFonte] = useState<"manual" | "api">("manual");
+  const [precoAtualizadoEm, setPrecoAtualizadoEm] = useState<Date | null>(null);
+
+  const buscarPrecoAtual = async () => {
+    setPrecoLoading(true);
+    try {
+      // CoinGecko public API — no key required, CORS-enabled
+      const res = await fetch(
+        "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=brl",
+      );
+      if (!res.ok) throw new Error("Falha na resposta");
+      const json = await res.json();
+      const valor = json?.bitcoin?.brl;
+      if (typeof valor !== "number") throw new Error("Resposta inválida");
+      setPrecoBTC(Math.round(valor));
+      setPrecoFonte("api");
+      setPrecoAtualizadoEm(new Date());
+      toast.success(`Preço do BTC atualizado: ${fmtBRL(Math.round(valor))}`);
+    } catch (e) {
+      toast.error("Não foi possível buscar o preço atual. Tente novamente.");
+    } finally {
+      setPrecoLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    buscarPrecoAtual();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [cenarioId, setCenarioId] = useState<CenarioId>("historico");
   const [customRetorno, setCustomRetorno] = useState(40);
   const [modoGrafico, setModoGrafico] = useState<"mensal" | "anual">("anual");
@@ -278,14 +308,33 @@ function CalculadoraPage() {
 
           {/* Preço BTC */}
           <div className="bg-card border border-border rounded-xl p-5 space-y-2">
-            <Label className="text-sm font-semibold">Preço atual do BTC (R$)</Label>
+            <div className="flex items-center justify-between gap-2">
+              <Label className="text-sm font-semibold">Preço atual do BTC (R$)</Label>
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                onClick={buscarPrecoAtual}
+                disabled={precoLoading}
+                className="h-7 px-2 text-xs"
+              >
+                {precoLoading ? "Atualizando…" : "Atualizar"}
+              </Button>
+            </div>
             <Input
               type="number"
               value={precoBTC}
-              onChange={(e) => setPrecoBTC(Math.max(1000, Number(e.target.value) || 0))}
+              onChange={(e) => {
+                setPrecoBTC(Math.max(1000, Number(e.target.value) || 0));
+                setPrecoFonte("manual");
+              }}
               className="font-mono"
             />
-            <p className="text-xs text-muted-foreground">Ajuste conforme o preço de mercado atual</p>
+            <p className="text-xs text-muted-foreground">
+              {precoFonte === "api" && precoAtualizadoEm
+                ? `Cotação ao vivo (CoinGecko) — ${precoAtualizadoEm.toLocaleTimeString("pt-BR")}`
+                : "Ajuste conforme o preço de mercado atual"}
+            </p>
           </div>
 
           {/* Cenários */}
