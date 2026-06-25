@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState, Fragment } from "react";
-import { ChevronDown, ChevronRight, Check } from "lucide-react";
+import { ChevronDown, ChevronRight, Check, Zap, Loader2, ArrowDownToLine } from "lucide-react";
 import { toast } from "sonner";
 import {
   Bar,
@@ -11,7 +11,7 @@ import {
   YAxis,
   CartesianGrid,
 } from "recharts";
-import { useStore } from "@/lib/store";
+import { useStore, type PixFrequencia } from "@/lib/store";
 import { fmtBRL, fmtBTC, fmtData } from "@/lib/format";
 import { historicoBTC, PRECO_BTC_BRL } from "@/lib/mock-data";
 import { Avatar } from "@/components/Avatar";
@@ -20,6 +20,13 @@ import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 export const Route = createFileRoute("/contribuicoes")({
   head: () => ({
