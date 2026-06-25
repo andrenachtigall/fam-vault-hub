@@ -49,7 +49,15 @@ function StatCard({ label, value, sub }: { label: string; value: string; sub?: s
 }
 
 function ContribuicoesPage() {
-  const { membros, usuarioLogadoId, setContribuicao } = useStore();
+  const {
+    membros,
+    usuarioLogadoId,
+    setContribuicao,
+    pixAutos,
+    eventosPix,
+    setPixAuto,
+    simularEntradaPix,
+  } = useStore();
   const user = membros.find((m) => m.id === usuarioLogadoId)!;
   const totalAportado = historicoBTC.reduce((s, h) => s + h.brlAportado, 0);
   const totalBTC = historicoBTC.reduce((s, h) => s + h.btcComprado, 0);
@@ -58,6 +66,21 @@ function ContribuicoesPage() {
   const [expandido, setExpandido] = useState<string | null>(null);
   const [contrib, setContrib] = useState(user.contribuicaoMensal);
   const [dca, setDca] = useState(true);
+
+  // Pix Automático (simulado)
+  const cfgInicial = pixAutos[user.id] ?? {
+    ativo: false,
+    frequencia: "mensal" as PixFrequencia,
+    valor: 200,
+    chavePix: user.email,
+  };
+  const [pixAtivo, setPixAtivo] = useState(cfgInicial.ativo);
+  const [pixFreq, setPixFreq] = useState<PixFrequencia>(cfgInicial.frequencia);
+  const [pixValor, setPixValor] = useState(cfgInicial.valor);
+  const [pixChave, setPixChave] = useState(cfgInicial.chavePix);
+  const [pixProcessando, setPixProcessando] = useState(false);
+  const eventosUser = eventosPix.filter((e) => e.membroId === user.id).slice(0, 5);
+
 
   const [simValor, setSimValor] = useState(500);
   const [simMeses, setSimMeses] = useState(12);
