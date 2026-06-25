@@ -4,11 +4,34 @@ import {
   membrosIniciais,
   propostasIniciais,
   transacoesIniciais,
+  PRECO_BTC_BRL,
   type Membro,
   type Proposta,
   type Transacao,
   type Voto,
 } from "./mock-data";
+
+export type PixFrequencia = "diario" | "semanal" | "mensal";
+
+export type PixAutoConfig = {
+  ativo: boolean;
+  frequencia: PixFrequencia;
+  valor: number;
+  chavePix: string;
+};
+
+export type PixEvento = {
+  id: string;
+  membroId: string;
+  data: string;
+  valorBRL: number;
+  btcComprado: number;
+  precoBTC: number;
+  exchange: string;
+  txid: string;
+  hash: string;
+  status: "processando" | "confirmado" | "falhou";
+};
 
 type State = {
   dao: typeof daoInicial;
@@ -16,10 +39,14 @@ type State = {
   propostas: Proposta[];
   transacoes: Transacao[];
   usuarioLogadoId: string;
+  pixAutos: Record<string, PixAutoConfig>;
+  eventosPix: PixEvento[];
   addMembro: (m: Omit<Membro, "id" | "totalContribuido" | "btcAcumulado" | "status" | "entradaEm" | "iniciais" | "avatarCor"> & { iniciais?: string; avatarCor?: string }) => void;
   addProposta: (p: Omit<Proposta, "id" | "criadaEm" | "votos" | "status" | "prazoVotacao"> & { prazoDias?: number }) => void;
   votar: (propostaId: string, voto: Voto["voto"]) => void;
   setContribuicao: (membroId: string, valor: number) => void;
+  setPixAuto: (membroId: string, cfg: PixAutoConfig) => void;
+  simularEntradaPix: (membroId: string, valor?: number) => PixEvento;
 };
 
 const CORES = ["#F7931A", "#3B82F6", "#10B981", "#8B5CF6", "#EC4899", "#F59E0B"];
@@ -111,5 +138,63 @@ export const useStore = create<State>((set, get) => ({
         m.id === membroId ? { ...m, contribuicaoMensal: valor } : m,
       ),
     });
+  },
+
+  pixAutos: {
+    "1": { ativo: true, frequencia: "mensal", valor: 500, chavePix: "carlos@email.com" },
+  },
+  eventosPix: [],
+
+  setPixAuto: (membroId, cfg) => {
+    set({ pixAutos: { ...get().pixAutos, [membroId]: cfg } });
+  },
+
+  simularEntradaPix: (membroId, valorParam) => {
+    const cfg = get().pixAutos[membroId];
+    const valor = valorParam ?? cfg?.valor ?? 100;
+    // Simula oscilação ±0.5% no preço de execução da exchange
+    const slip = 1 + (Math.random() - 0.5) * 0.01;
+    const precoExec = Math.round(PRECO_BTC_BRL * slip);
+    const btc = valor / precoExec;
+    const evento: PixEvento = {
+      id: String(Date.now()),
+      membroId,
+      data: new Date().toISOString(),
+      valorBRL: valor,
+      btcComprado: btc,
+      precoBTC: precoExec,
+      exchange: "Mercado Bitcoin (mock)",
+      txid: "E" + Math.random().toString(36).slice(2, 14).toUpperCase(),
+      hash: randomHash(),
+      status: "confirmado",
+    };
+    const transacao: Transacao = {
+      id: evento.id,
+      tipo: "entrada",
+      descricao: `Pix automático · compra de BTC · ${cfg?.frequencia ?? "manual"}`,
+      btc,
+      brl: valor,
+      data: evento.data.slice(0, 10),
+      hash: evento.hash,
+    };
+    set({
+      eventosPix: [evento, ...get().eventosPix],
+      transacoes: [transacao, ...get().transacoes],
+      membros: get().membros.map((m) =>
+        m.id === membroId
+          ? {
+              ...m,
+              totalContribuido: m.totalContribuido + valor,
+              btcAcumulado: m.btcAcumulado + btc,
+            }
+          : m,
+      ),
+      dao: {
+        ...get().dao,
+        totalBTC: get().dao.totalBTC + btc,
+        totalBRL: get().dao.totalBRL + valor,
+      },
+    });
+    return evento;
   },
 }));
