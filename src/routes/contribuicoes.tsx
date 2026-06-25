@@ -234,7 +234,182 @@ function ContribuicoesPage() {
         </Button>
       </div>
 
+      {/* Pix Automático (simulado) */}
+      <div className="bg-card border border-border rounded-xl p-5">
+        <div className="flex items-center justify-between mb-1 flex-wrap gap-3">
+          <div className="flex items-center gap-2">
+            <Zap size={18} className="text-primary" />
+            <h2 className="font-semibold text-lg">Pix Automático → Compra de BTC</h2>
+          </div>
+          <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-1 rounded bg-card-alt border border-border text-muted-foreground">
+            MVP · Simulado
+          </span>
+        </div>
+        <p className="text-xs text-muted-foreground mb-5">
+          Configure um Pix recorrente. Quando o PSP detectar a entrada, o app envia ordem de compra
+          para a exchange e credita o BTC automaticamente.
+        </p>
+
+        <div className="flex items-center justify-between mb-4 p-3 bg-card-alt border border-border rounded-lg">
+          <div>
+            <div className="text-sm font-medium">Pix recorrente ativo</div>
+            <div className="text-xs text-muted-foreground">
+              Autoriza débito automático na sua conta
+            </div>
+          </div>
+          <Switch checked={pixAtivo} onCheckedChange={setPixAtivo} />
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
+          <div>
+            <Label className="text-xs">Frequência</Label>
+            <Select value={pixFreq} onValueChange={(v) => setPixFreq(v as PixFrequencia)}>
+              <SelectTrigger className="mt-1.5">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="diario">Diário</SelectItem>
+                <SelectItem value="semanal">Semanal</SelectItem>
+                <SelectItem value="mensal">Mensal</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <Label className="text-xs">Valor por Pix (R$)</Label>
+            <Input
+              type="number"
+              min={10}
+              value={pixValor}
+              onChange={(e) => setPixValor(Number(e.target.value) || 0)}
+              className="mt-1.5 font-mono"
+            />
+          </div>
+          <div>
+            <Label className="text-xs">Chave Pix de origem</Label>
+            <Input
+              value={pixChave}
+              onChange={(e) => setPixChave(e.target.value)}
+              className="mt-1.5 font-mono text-xs"
+              placeholder="email, CPF ou aleatória"
+            />
+          </div>
+        </div>
+
+        {pixAtivo && (
+          <div className="bg-background border border-border rounded-lg p-3 text-xs mb-4 space-y-1">
+            <div className="text-muted-foreground">
+              Em {pixFreq === "diario" ? "todo dia" : pixFreq === "semanal" ? "toda semana" : "todo mês"}{" "}
+              um Pix de{" "}
+              <span className="font-mono font-semibold text-foreground">{fmtBRL(pixValor)}</span>{" "}
+              será debitado de{" "}
+              <span className="font-mono text-foreground">{pixChave}</span> e convertido em ~
+              <span className="font-mono font-semibold text-primary">
+                {fmtBTC(pixValor / PRECO_BTC_BRL)}
+              </span>{" "}
+              ao preço atual.
+            </div>
+            <div className="text-muted-foreground/70 text-[10px]">
+              Fluxo real: PSP (Asaas/Stark Bank) → webhook → exchange (Mercado Bitcoin) → carteira
+              multisig da DAO.
+            </div>
+          </div>
+        )}
+
+        <div className="flex flex-wrap gap-2">
+          <Button
+            onClick={() => {
+              setPixAuto(user.id, {
+                ativo: pixAtivo,
+                frequencia: pixFreq,
+                valor: pixValor,
+                chavePix: pixChave,
+              });
+              toast.success("Pix automático salvo", {
+                description: pixAtivo
+                  ? `Próximas compras: ${pixFreq} · ${fmtBRL(pixValor)}`
+                  : "Recorrência desativada",
+              });
+            }}
+          >
+            Salvar Pix
+          </Button>
+          <Button
+            variant="outline"
+            disabled={pixProcessando || pixValor < 10}
+            onClick={async () => {
+              setPixProcessando(true);
+              const tid = toast.loading("Pix recebido — processando webhook...");
+              // Simulação de latência: PSP → backend → exchange
+              await new Promise((r) => setTimeout(r, 700));
+              toast.loading("Enviando ordem de compra à exchange...", { id: tid });
+              await new Promise((r) => setTimeout(r, 700));
+              const ev = simularEntradaPix(user.id, pixValor);
+              toast.success("BTC comprado e creditado", {
+                id: tid,
+                description: `${fmtBTC(ev.btcComprado)} BTC por ${fmtBRL(ev.valorBRL)} @ ${fmtBRL(ev.precoBTC)}`,
+              });
+              setPixProcessando(false);
+            }}
+          >
+            {pixProcessando ? (
+              <>
+                <Loader2 size={14} className="mr-1.5 animate-spin" /> Processando
+              </>
+            ) : (
+              <>
+                <ArrowDownToLine size={14} className="mr-1.5" /> Simular entrada Pix agora
+              </>
+            )}
+          </Button>
+        </div>
+
+        {eventosUser.length > 0 && (
+          <div className="mt-5">
+            <div className="text-xs uppercase tracking-wide text-muted-foreground font-medium mb-2">
+              Últimas compras automáticas
+            </div>
+            <div className="border border-border rounded-lg overflow-hidden">
+              <table className="w-full text-xs">
+                <thead className="bg-card-alt">
+                  <tr className="text-left text-muted-foreground">
+                    <th className="px-3 py-2 font-medium">Data</th>
+                    <th className="px-3 py-2 font-medium">Pix</th>
+                    <th className="px-3 py-2 font-medium">BTC</th>
+                    <th className="px-3 py-2 font-medium">Preço</th>
+                    <th className="px-3 py-2 font-medium">TxID</th>
+                    <th className="px-3 py-2 font-medium text-right">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {eventosUser.map((e) => (
+                    <tr key={e.id} className="border-t border-border">
+                      <td className="px-3 py-2 font-mono text-muted-foreground">
+                        {fmtData(e.data)}
+                      </td>
+                      <td className="px-3 py-2 font-mono">{fmtBRL(e.valorBRL)}</td>
+                      <td className="px-3 py-2 font-mono text-primary">{fmtBTC(e.btcComprado)}</td>
+                      <td className="px-3 py-2 font-mono text-muted-foreground">
+                        {fmtBRL(e.precoBTC)}
+                      </td>
+                      <td className="px-3 py-2 font-mono text-[10px] text-muted-foreground">
+                        {e.txid}
+                      </td>
+                      <td className="px-3 py-2 text-right">
+                        <span className="inline-flex items-center gap-1 font-medium text-[oklch(0.78_0.18_160)]">
+                          <Check size={11} /> {e.status}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+      </div>
+
       {/* Simulador */}
+
       <div className="bg-card border border-border rounded-xl p-5">
         <h2 className="font-semibold text-lg mb-1">Simulador de aporte</h2>
         <p className="text-xs text-muted-foreground mb-5">
