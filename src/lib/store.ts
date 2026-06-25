@@ -4,11 +4,34 @@ import {
   membrosIniciais,
   propostasIniciais,
   transacoesIniciais,
+  PRECO_BTC_BRL,
   type Membro,
   type Proposta,
   type Transacao,
   type Voto,
 } from "./mock-data";
+
+export type PixFrequencia = "diario" | "semanal" | "mensal";
+
+export type PixAutoConfig = {
+  ativo: boolean;
+  frequencia: PixFrequencia;
+  valor: number;
+  chavePix: string;
+};
+
+export type PixEvento = {
+  id: string;
+  membroId: string;
+  data: string;
+  valorBRL: number;
+  btcComprado: number;
+  precoBTC: number;
+  exchange: string;
+  txid: string;
+  hash: string;
+  status: "processando" | "confirmado" | "falhou";
+};
 
 type State = {
   dao: typeof daoInicial;
@@ -16,10 +39,14 @@ type State = {
   propostas: Proposta[];
   transacoes: Transacao[];
   usuarioLogadoId: string;
+  pixAutos: Record<string, PixAutoConfig>;
+  eventosPix: PixEvento[];
   addMembro: (m: Omit<Membro, "id" | "totalContribuido" | "btcAcumulado" | "status" | "entradaEm" | "iniciais" | "avatarCor"> & { iniciais?: string; avatarCor?: string }) => void;
   addProposta: (p: Omit<Proposta, "id" | "criadaEm" | "votos" | "status" | "prazoVotacao"> & { prazoDias?: number }) => void;
   votar: (propostaId: string, voto: Voto["voto"]) => void;
   setContribuicao: (membroId: string, valor: number) => void;
+  setPixAuto: (membroId: string, cfg: PixAutoConfig) => void;
+  simularEntradaPix: (membroId: string, valor?: number) => PixEvento;
 };
 
 const CORES = ["#F7931A", "#3B82F6", "#10B981", "#8B5CF6", "#EC4899", "#F59E0B"];
