@@ -269,6 +269,13 @@ function CalculadoraPage() {
             <Input
               value={fmtBRLp(meta)}
               onChange={(e) => setMeta(Math.max(100_000, Math.min(10_000_000, parseBRLInput(e.target.value) || 0)))}
+              onKeyDown={(e) => {
+                if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+                  e.preventDefault();
+                  const delta = e.key === "ArrowUp" ? 100_000 : -100_000;
+                  setMeta((v) => Math.max(100_000, Math.min(10_000_000, v + delta)));
+                }
+              }}
               className="font-mono text-lg"
             />
             <Slider
@@ -290,6 +297,13 @@ function CalculadoraPage() {
             <Input
               value={fmtBRLp(aporte)}
               onChange={(e) => setAporte(Math.max(50, Math.min(10_000, parseBRLInput(e.target.value) || 0)))}
+              onKeyDown={(e) => {
+                if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+                  e.preventDefault();
+                  const delta = e.key === "ArrowUp" ? 10 : -10;
+                  setAporte((v) => Math.max(50, Math.min(10_000, v + delta)));
+                }
+              }}
               className="font-mono text-lg"
             />
             <Slider
