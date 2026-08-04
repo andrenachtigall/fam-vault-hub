@@ -8,6 +8,8 @@ import {
   Shield,
   Settings,
   Calculator,
+  CalendarClock,
+  History,
 } from "lucide-react";
 import { Avatar } from "./Avatar";
 import { useStore } from "@/lib/store";
