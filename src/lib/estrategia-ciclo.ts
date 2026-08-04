@@ -49,7 +49,7 @@ export type ResultadoSimulacao = {
   series: SerieSimulacao[];
   pauseWindows: Array<{ start: string; end: string; cycle: number }>;
   buybackWindows: Array<{ start: string; end: string; cycle: number }>;
-  worstCases: Array<{ cycle: number; start: string; peakDate: string; pct: number }> | null[];
+  worstCases: Array<{ cycle: number; start: string; peakDate: string; pct: number } | null>;
   simpleFinal: ResultadoFinal;
   cycloFinal: ResultadoFinal;
   cFinal: ResultadoFinal;
