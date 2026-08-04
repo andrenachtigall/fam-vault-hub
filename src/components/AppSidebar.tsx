@@ -22,6 +22,8 @@ const nav = [
   { to: "/calculadora", label: "Calculadora", icon: Calculator },
   { to: "/propostas", label: "Propostas", icon: Vote },
   { to: "/carteira", label: "Carteira", icon: Wallet },
+  { to: "/calendario", label: "O que fazer", icon: CalendarClock },
+  { to: "/simulacao-historica", label: "Simulação histórica", icon: History },
 ] as const;
 
 export function AppSidebar() {
