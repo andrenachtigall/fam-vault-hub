@@ -87,6 +87,8 @@ const bottomNav = [
   { to: "/calculadora", label: "Calculadora", icon: Calculator },
   { to: "/propostas", label: "Propostas", icon: Vote },
   { to: "/carteira", label: "Carteira", icon: Wallet },
+  { to: "/calendario", label: "Calendário", icon: CalendarClock },
+  { to: "/simulacao-historica", label: "Histórico", icon: History },
 ] as const;
 
 export function BottomNav() {
