@@ -121,7 +121,7 @@ function daysBetween(a: string, b: string) {
   return Math.round((new Date(b).getTime() - new Date(a).getTime()) / 86400000);
 }
 
-function toTime(d: string) {
+export function toTime(d: string) {
   return new Date(d + "T00:00:00Z").getTime();
 }
 

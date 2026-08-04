@@ -9,6 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as SimulacaoHistoricaRouteImport } from './routes/simulacao-historica'
 import { Route as PropostasRouteImport } from './routes/propostas'
 import { Route as MembrosRouteImport } from './routes/membros'
 import { Route as ContribuicoesRouteImport } from './routes/contribuicoes'
@@ -17,6 +18,11 @@ import { Route as CalendarioRouteImport } from './routes/calendario'
 import { Route as CalculadoraRouteImport } from './routes/calculadora'
 import { Route as IndexRouteImport } from './routes/index'
 
+const SimulacaoHistoricaRoute = SimulacaoHistoricaRouteImport.update({
+  id: '/simulacao-historica',
+  path: '/simulacao-historica',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PropostasRoute = PropostasRouteImport.update({
   id: '/propostas',
   path: '/propostas',
@@ -61,6 +67,7 @@ export interface FileRoutesByFullPath {
   '/contribuicoes': typeof ContribuicoesRoute
   '/membros': typeof MembrosRoute
   '/propostas': typeof PropostasRoute
+  '/simulacao-historica': typeof SimulacaoHistoricaRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -70,6 +77,7 @@ export interface FileRoutesByTo {
   '/contribuicoes': typeof ContribuicoesRoute
   '/membros': typeof MembrosRoute
   '/propostas': typeof PropostasRoute
+  '/simulacao-historica': typeof SimulacaoHistoricaRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -80,6 +88,7 @@ export interface FileRoutesById {
   '/contribuicoes': typeof ContribuicoesRoute
   '/membros': typeof MembrosRoute
   '/propostas': typeof PropostasRoute
+  '/simulacao-historica': typeof SimulacaoHistoricaRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -91,6 +100,7 @@ export interface FileRouteTypes {
     | '/contribuicoes'
     | '/membros'
     | '/propostas'
+    | '/simulacao-historica'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -100,6 +110,7 @@ export interface FileRouteTypes {
     | '/contribuicoes'
     | '/membros'
     | '/propostas'
+    | '/simulacao-historica'
   id:
     | '__root__'
     | '/'
@@ -109,6 +120,7 @@ export interface FileRouteTypes {
     | '/contribuicoes'
     | '/membros'
     | '/propostas'
+    | '/simulacao-historica'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -119,10 +131,18 @@ export interface RootRouteChildren {
   ContribuicoesRoute: typeof ContribuicoesRoute
   MembrosRoute: typeof MembrosRoute
   PropostasRoute: typeof PropostasRoute
+  SimulacaoHistoricaRoute: typeof SimulacaoHistoricaRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/simulacao-historica': {
+      id: '/simulacao-historica'
+      path: '/simulacao-historica'
+      fullPath: '/simulacao-historica'
+      preLoaderRoute: typeof SimulacaoHistoricaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/propostas': {
       id: '/propostas'
       path: '/propostas'
@@ -183,6 +203,7 @@ const rootRouteChildren: RootRouteChildren = {
   ContribuicoesRoute: ContribuicoesRoute,
   MembrosRoute: MembrosRoute,
   PropostasRoute: PropostasRoute,
+  SimulacaoHistoricaRoute: SimulacaoHistoricaRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
