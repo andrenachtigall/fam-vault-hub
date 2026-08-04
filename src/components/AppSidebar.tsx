@@ -95,7 +95,7 @@ export function BottomNav() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   return (
     <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-sidebar border-t border-sidebar-border">
-      <div className="grid grid-cols-5">
+      <div className="grid grid-cols-7">
         {bottomNav.map((item) => {
           const active = pathname === item.to;
           const Icon = item.icon;
