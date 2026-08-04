@@ -28,7 +28,7 @@ export const Route = createFileRoute("/calendario")({
 
 const PHASE_META: Record<
   Fase,
-  { label: string; color: string; bg: string; icon: React.ComponentType<{ className?: string; size?: number }> }
+  { label: string; color: string; bg: string; icon: React.ComponentType<{ className?: string; size?: number; color?: string }> }
 > = {
   sell: { label: "Venda", color: "#D85A30", bg: "#FAECE7", icon: ArrowRightLeft },
   buy: { label: "Compra normal", color: "#10B981", bg: "#064E3B", icon: TrendingUp },
