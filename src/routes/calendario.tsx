@@ -118,7 +118,7 @@ function CalendarioPage() {
             className="w-12 h-12 rounded-xl flex items-center justify-center"
             style={{ background: meta.bg }}
           >
-            <Icon size={24} style={{ color: meta.color }} />
+            <Icon size={24} color={meta.color} />
           </div>
           <div>
             <div className="text-xs font-bold uppercase tracking-wide" style={{ color: meta.color }}>
