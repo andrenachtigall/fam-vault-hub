@@ -8,6 +8,8 @@ import {
   Shield,
   Settings,
   Calculator,
+  CalendarClock,
+  History,
 } from "lucide-react";
 import { Avatar } from "./Avatar";
 import { useStore } from "@/lib/store";
@@ -20,6 +22,8 @@ const nav = [
   { to: "/calculadora", label: "Calculadora", icon: Calculator },
   { to: "/propostas", label: "Propostas", icon: Vote },
   { to: "/carteira", label: "Carteira", icon: Wallet },
+  { to: "/calendario", label: "O que fazer", icon: CalendarClock },
+  { to: "/simulacao-historica", label: "Simulação histórica", icon: History },
 ] as const;
 
 export function AppSidebar() {
@@ -83,13 +87,15 @@ const bottomNav = [
   { to: "/calculadora", label: "Calculadora", icon: Calculator },
   { to: "/propostas", label: "Propostas", icon: Vote },
   { to: "/carteira", label: "Carteira", icon: Wallet },
+  { to: "/calendario", label: "Calendário", icon: CalendarClock },
+  { to: "/simulacao-historica", label: "Histórico", icon: History },
 ] as const;
 
 export function BottomNav() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   return (
     <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-sidebar border-t border-sidebar-border">
-      <div className="grid grid-cols-5">
+      <div className="grid grid-cols-7">
         {bottomNav.map((item) => {
           const active = pathname === item.to;
           const Icon = item.icon;

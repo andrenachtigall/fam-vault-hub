@@ -13,8 +13,9 @@ export const truncate = (s: string, head = 8, tail = 6) =>
   s.length <= head + tail ? s : `${s.slice(0, head)}...${s.slice(-tail)}`;
 
 export const fmtData = (s: string) => {
-  const d = new Date(s);
-  return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" });
+  const [y, m, d] = s.split("-");
+  const meses = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+  return `${d} de ${meses[Number(m) - 1]}. de ${y}`;
 };
 
 export const diasAte = (s: string) => {
