@@ -185,7 +185,7 @@ function CalendarioPage() {
                     `}
                   >
                     <td className="px-5 py-3 font-mono">{c.n}</td>
-                    <td className="px-3 py-3">{fmtSlash(c.halving)}</td>
+                    <td className="px-3 py-3">{c.halving ? fmtSlash(c.halving) : "—"}</td>
                     <td className="px-3 py-3">{fmtSlash(c.trigger)}</td>
                     <td className="px-3 py-3">{fmtSlash(c.pauseEnd)}</td>
                     <td className="px-3 py-3">{fmtSlash(c.buybackEnd)}</td>
