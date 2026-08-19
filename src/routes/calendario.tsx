@@ -13,6 +13,8 @@ import {
   fmtPt,
   HALVING_TODAY,
   parseSlash,
+  prevTransition,
+  nextTransition,
   type Fase,
 } from "@/lib/estrategia-ciclo";
 
@@ -89,6 +91,30 @@ function CalendarioPage() {
           maxLength={10}
           className="w-40 font-mono"
         />
+        <div className="flex gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={!prevTransition(dateInput, cycles)}
+            onClick={() => {
+              const p = prevTransition(dateInput, cycles);
+              if (p) { setDateInput(p); setRawDate(fmtSlash(p)); }
+            }}
+          >
+            ← Fase anterior
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={!nextTransition(dateInput, cycles)}
+            onClick={() => {
+              const n = nextTransition(dateInput, cycles);
+              if (n) { setDateInput(n); setRawDate(fmtSlash(n)); }
+            }}
+          >
+            Próxima fase →
+          </Button>
+        </div>
         {dateInput !== HALVING_TODAY && (
           <Button
             variant="ghost"
@@ -185,7 +211,7 @@ function CalendarioPage() {
                     `}
                   >
                     <td className="px-5 py-3 font-mono">{c.n}</td>
-                    <td className="px-3 py-3">{fmtSlash(c.halving)}</td>
+                    <td className="px-3 py-3">{c.halving ? fmtSlash(c.halving) : "—"}</td>
                     <td className="px-3 py-3">{fmtSlash(c.trigger)}</td>
                     <td className="px-3 py-3">{fmtSlash(c.pauseEnd)}</td>
                     <td className="px-3 py-3">{fmtSlash(c.buybackEnd)}</td>
