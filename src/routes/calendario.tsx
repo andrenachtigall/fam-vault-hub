@@ -89,6 +89,30 @@ function CalendarioPage() {
           maxLength={10}
           className="w-40 font-mono"
         />
+        <div className="flex gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={!prevTransition(dateInput, cycles)}
+            onClick={() => {
+              const p = prevTransition(dateInput, cycles);
+              if (p) { setDateInput(p); setRawDate(fmtSlash(p)); }
+            }}
+          >
+            ← Fase anterior
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={!nextTransition(dateInput, cycles)}
+            onClick={() => {
+              const n = nextTransition(dateInput, cycles);
+              if (n) { setDateInput(n); setRawDate(fmtSlash(n)); }
+            }}
+          >
+            Próxima fase →
+          </Button>
+        </div>
         {dateInput !== HALVING_TODAY && (
           <Button
             variant="ghost"
