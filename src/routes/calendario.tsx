@@ -19,13 +19,29 @@ import {
   type Fase,
 } from "@/lib/estrategia-ciclo";
 
-type Modo = "halving" | "semcaixa" | "picos";
+type Modo = 6 | 12 | 18;
 
-const MODOS: Array<{ id: Modo; label: string; hint: string }> = [
-  { id: "halving", label: "Ciclo de halving", hint: "Vende 500 dias após o halving, pausa acumulando caixa e recompra em 12 parcelas." },
-  { id: "semcaixa", label: "Ciclo sem caixa", hint: "Mesmas datas do ciclo de halving, mas na pausa o aporte não é feito (nada entra, nada acumula)." },
-  { id: "picos", label: "Venda no topo histórico", hint: "Usa os topos já conhecidos do mercado como gatilho de venda — referência retrospectiva." },
+const MODOS: Array<{ id: Modo; label: string; days: number; hint: string }> = [
+  {
+    id: 6,
+    label: "Ciclo de 6 meses",
+    days: 183,
+    hint: "Pausa de 6 meses após a venda e recompra distribuída nos 6 meses seguintes — ciclo curto, volta rápido ao mercado.",
+  },
+  {
+    id: 12,
+    label: "Ciclo de 12 meses",
+    days: 365,
+    hint: "Pausa de 12 meses após a venda e recompra distribuída nos 12 meses seguintes — configuração padrão da estratégia.",
+  },
+  {
+    id: 18,
+    label: "Ciclo de 18 meses",
+    days: 548,
+    hint: "Pausa de 18 meses após a venda e recompra distribuída nos 18 meses seguintes — ciclo longo, mais tempo fora do mercado.",
+  },
 ];
+
 
 export const Route = createFileRoute("/calendario")({
   head: () => ({
