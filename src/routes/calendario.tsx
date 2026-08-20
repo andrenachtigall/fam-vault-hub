@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   buildCycles,
+  buildPeakCycles,
   getStatus,
   phaseProgress,
   buildIcs,
@@ -17,6 +18,14 @@ import {
   nextTransition,
   type Fase,
 } from "@/lib/estrategia-ciclo";
+
+type Modo = "halving" | "semcaixa" | "picos";
+
+const MODOS: Array<{ id: Modo; label: string; hint: string }> = [
+  { id: "halving", label: "Ciclo de halving", hint: "Vende 500 dias após o halving, pausa acumulando caixa e recompra em 12 parcelas." },
+  { id: "semcaixa", label: "Ciclo sem caixa", hint: "Mesmas datas do ciclo de halving, mas na pausa o aporte não é feito (nada entra, nada acumula)." },
+  { id: "picos", label: "Venda no topo histórico", hint: "Usa os topos já conhecidos do mercado como gatilho de venda — referência retrospectiva." },
+];
 
 export const Route = createFileRoute("/calendario")({
   head: () => ({
