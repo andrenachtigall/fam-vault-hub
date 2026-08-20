@@ -99,14 +99,35 @@ function CalendarioPage() {
         <div className="flex items-center gap-2 text-xs font-medium text-primary mb-2">
           <CalendarClock size={14} />
           <span className="px-2 py-0.5 rounded-full bg-primary/10 border border-primary/20">
-            Estratégia de ciclo de halving
+            {MODOS.find((m) => m.id === modo)!.label}
           </span>
         </div>
         <h1 className="text-2xl lg:text-3xl font-bold tracking-tight">O que fazer / Calendário</h1>
         <p className="text-muted-foreground mt-1">
-          Saiba exatamente qual ação a DAO deve tomar hoje com base no ciclo de halving do Bitcoin.
+          Saiba exatamente qual ação a DAO deve tomar hoje conforme a estratégia de ciclo escolhida.
         </p>
       </div>
+
+      {/* Seletor de ciclo */}
+      <div className="bg-card border border-border rounded-xl p-5 space-y-3">
+        <Label className="text-sm font-semibold">Estratégia de ciclo</Label>
+        <div className="flex flex-wrap gap-2">
+          {MODOS.map((m) => (
+            <Button
+              key={m.id}
+              variant={modo === m.id ? "default" : "outline"}
+              size="sm"
+              onClick={() => setModo(m.id)}
+            >
+              {m.label}
+            </Button>
+          ))}
+        </div>
+        <p className="text-xs text-muted-foreground leading-relaxed">
+          {MODOS.find((m) => m.id === modo)!.hint}
+        </p>
+      </div>
+
 
       {/* Seletor de data */}
       <div className="bg-card border border-border rounded-xl p-5 flex flex-wrap items-center gap-4">
