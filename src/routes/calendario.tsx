@@ -236,10 +236,10 @@ function CalendarioPage() {
         <div className="p-5 border-b border-border">
           <h2 className="font-semibold text-lg">Todas as datas, ciclo a ciclo</h2>
           <p className="text-xs text-muted-foreground mt-1">
-            {modo === "picos"
-              ? "Gatilhos nos topos históricos já conhecidos (2013, 2017, 2021 e 2025) — referência retrospectiva."
-              : "Halvings de 2012, 2016, 2020 e 2024 são datas reais. Os seguintes são projeções de +4 anos."}
+            Halvings de 2012, 2016, 2020 e 2024 são datas reais; os seguintes são projeções de +4 anos.
+            Pausa e recompra de {modo} meses cada.
           </p>
+
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
