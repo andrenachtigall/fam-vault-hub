@@ -6,7 +6,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   buildCycles,
-  buildPeakCycles,
   getStatus,
   phaseProgress,
   buildIcs,
@@ -19,13 +18,29 @@ import {
   type Fase,
 } from "@/lib/estrategia-ciclo";
 
-type Modo = "halving" | "semcaixa" | "picos";
+type Modo = 6 | 12 | 18;
 
-const MODOS: Array<{ id: Modo; label: string; hint: string }> = [
-  { id: "halving", label: "Ciclo de halving", hint: "Vende 500 dias após o halving, pausa acumulando caixa e recompra em 12 parcelas." },
-  { id: "semcaixa", label: "Ciclo sem caixa", hint: "Mesmas datas do ciclo de halving, mas na pausa o aporte não é feito (nada entra, nada acumula)." },
-  { id: "picos", label: "Venda no topo histórico", hint: "Usa os topos já conhecidos do mercado como gatilho de venda — referência retrospectiva." },
+const MODOS: Array<{ id: Modo; label: string; days: number; hint: string }> = [
+  {
+    id: 6,
+    label: "Ciclo de 6 meses",
+    days: 183,
+    hint: "Pausa de 6 meses após a venda e recompra distribuída nos 6 meses seguintes — ciclo curto, volta rápido ao mercado.",
+  },
+  {
+    id: 12,
+    label: "Ciclo de 12 meses",
+    days: 365,
+    hint: "Pausa de 12 meses após a venda e recompra distribuída nos 12 meses seguintes — configuração padrão da estratégia.",
+  },
+  {
+    id: 18,
+    label: "Ciclo de 18 meses",
+    days: 548,
+    hint: "Pausa de 18 meses após a venda e recompra distribuída nos 18 meses seguintes — ciclo longo, mais tempo fora do mercado.",
+  },
 ];
+
 
 export const Route = createFileRoute("/calendario")({
   head: () => ({
@@ -50,29 +65,14 @@ const PHASE_META: Record<
 function CalendarioPage() {
   const [rawDate, setRawDate] = useState(fmtSlash(HALVING_TODAY));
   const [dateInput, setDateInput] = useState(HALVING_TODAY);
-  const [modo, setModo] = useState<Modo>("halving");
+  const [modo, setModo] = useState<Modo>(12);
+  const modoAtual = MODOS.find((m) => m.id === modo)!;
   const cycles = useMemo(
-    () => (modo === "picos" ? buildPeakCycles(365, 365) : buildCycles(365, 365)),
-    [modo],
+    () => buildCycles(modoAtual.days, modoAtual.days),
+    [modoAtual.days],
   );
-  const statusBase = useMemo(() => getStatus(dateInput, cycles), [dateInput, cycles]);
-  const status = useMemo(() => {
-    if (modo === "semcaixa" && statusBase.phase === "pause") {
-      return {
-        ...statusBase,
-        title: "Pausado — não aporte nada",
-        desc: "Nesta variação não existe caixa: durante a pausa o aporte simplesmente não é feito. Nada é comprado e nada é reservado.",
-      };
-    }
-    if (modo === "semcaixa" && statusBase.phase === "buyback") {
-      return {
-        ...statusBase,
-        title: "Voltando a comprar",
-        desc: "Retome o aporte mensal normal. Como não houve caixa acumulado, não há parcelas extras de recompra.",
-      };
-    }
-    return statusBase;
-  }, [statusBase, modo]);
+  const status = useMemo(() => getStatus(dateInput, cycles), [dateInput, cycles]);
+
   const meta = PHASE_META[status.phase];
   const Icon = meta.icon;
   const progress = phaseProgress(status, dateInput);
@@ -99,7 +99,7 @@ function CalendarioPage() {
         <div className="flex items-center gap-2 text-xs font-medium text-primary mb-2">
           <CalendarClock size={14} />
           <span className="px-2 py-0.5 rounded-full bg-primary/10 border border-primary/20">
-            {MODOS.find((m) => m.id === modo)!.label}
+            {modoAtual.label}
           </span>
         </div>
         <h1 className="text-2xl lg:text-3xl font-bold tracking-tight">O que fazer / Calendário</h1>
@@ -110,7 +110,7 @@ function CalendarioPage() {
 
       {/* Seletor de ciclo */}
       <div className="bg-card border border-border rounded-xl p-5 space-y-3">
-        <Label className="text-sm font-semibold">Estratégia de ciclo</Label>
+        <Label className="text-sm font-semibold">Duração do ciclo (pausa e recompra)</Label>
         <div className="flex flex-wrap gap-2">
           {MODOS.map((m) => (
             <Button
@@ -124,7 +124,7 @@ function CalendarioPage() {
           ))}
         </div>
         <p className="text-xs text-muted-foreground leading-relaxed">
-          {MODOS.find((m) => m.id === modo)!.hint}
+          {modoAtual.hint}
         </p>
       </div>
 
@@ -235,10 +235,10 @@ function CalendarioPage() {
         <div className="p-5 border-b border-border">
           <h2 className="font-semibold text-lg">Todas as datas, ciclo a ciclo</h2>
           <p className="text-xs text-muted-foreground mt-1">
-            {modo === "picos"
-              ? "Gatilhos nos topos históricos já conhecidos (2013, 2017, 2021 e 2025) — referência retrospectiva."
-              : "Halvings de 2012, 2016, 2020 e 2024 são datas reais. Os seguintes são projeções de +4 anos."}
+            Halvings de 2012, 2016, 2020 e 2024 são datas reais; os seguintes são projeções de +4 anos.
+            Pausa e recompra de {modo} meses cada.
           </p>
+
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
