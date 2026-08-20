@@ -6,7 +6,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   buildCycles,
-  buildPeakCycles,
   getStatus,
   phaseProgress,
   buildIcs,
@@ -100,7 +99,7 @@ function CalendarioPage() {
         <div className="flex items-center gap-2 text-xs font-medium text-primary mb-2">
           <CalendarClock size={14} />
           <span className="px-2 py-0.5 rounded-full bg-primary/10 border border-primary/20">
-            {MODOS.find((m) => m.id === modo)!.label}
+            {modoAtual.label}
           </span>
         </div>
         <h1 className="text-2xl lg:text-3xl font-bold tracking-tight">O que fazer / Calendário</h1>
@@ -111,7 +110,7 @@ function CalendarioPage() {
 
       {/* Seletor de ciclo */}
       <div className="bg-card border border-border rounded-xl p-5 space-y-3">
-        <Label className="text-sm font-semibold">Estratégia de ciclo</Label>
+        <Label className="text-sm font-semibold">Duração do ciclo (pausa e recompra)</Label>
         <div className="flex flex-wrap gap-2">
           {MODOS.map((m) => (
             <Button
@@ -125,7 +124,7 @@ function CalendarioPage() {
           ))}
         </div>
         <p className="text-xs text-muted-foreground leading-relaxed">
-          {MODOS.find((m) => m.id === modo)!.hint}
+          {modoAtual.hint}
         </p>
       </div>
 
