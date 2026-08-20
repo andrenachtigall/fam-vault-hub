@@ -281,7 +281,9 @@ function monthsBetween(startStr: string, endStr: string) {
 }
 
 export function fmtDatePt(d: string) {
-  return new Date(d + "T00:00:00Z").toLocaleDateString("pt-BR", { month: "short", year: "numeric" });
+  const [y, m] = d.split("-");
+  const meses = ["jan.", "fev.", "mar.", "abr.", "mai.", "jun.", "jul.", "ago.", "set.", "out.", "nov.", "dez."];
+  return `${meses[Number(m) - 1]} de ${y}`;
 }
 
 function xirr(flows: Array<{ date: string; amount: number }>) {
