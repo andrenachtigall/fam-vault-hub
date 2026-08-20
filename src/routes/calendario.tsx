@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   buildCycles,
+  buildPeakCycles,
   getStatus,
   phaseProgress,
   buildIcs,
@@ -17,6 +18,14 @@ import {
   nextTransition,
   type Fase,
 } from "@/lib/estrategia-ciclo";
+
+type Modo = "halving" | "semcaixa" | "picos";
+
+const MODOS: Array<{ id: Modo; label: string; hint: string }> = [
+  { id: "halving", label: "Ciclo de halving", hint: "Vende 500 dias após o halving, pausa acumulando caixa e recompra em 12 parcelas." },
+  { id: "semcaixa", label: "Ciclo sem caixa", hint: "Mesmas datas do ciclo de halving, mas na pausa o aporte não é feito (nada entra, nada acumula)." },
+  { id: "picos", label: "Venda no topo histórico", hint: "Usa os topos já conhecidos do mercado como gatilho de venda — referência retrospectiva." },
+];
 
 export const Route = createFileRoute("/calendario")({
   head: () => ({
@@ -41,8 +50,29 @@ const PHASE_META: Record<
 function CalendarioPage() {
   const [rawDate, setRawDate] = useState(fmtSlash(HALVING_TODAY));
   const [dateInput, setDateInput] = useState(HALVING_TODAY);
-  const cycles = useMemo(() => buildCycles(365, 365), []);
-  const status = useMemo(() => getStatus(dateInput, cycles), [dateInput, cycles]);
+  const [modo, setModo] = useState<Modo>("halving");
+  const cycles = useMemo(
+    () => (modo === "picos" ? buildPeakCycles(365, 365) : buildCycles(365, 365)),
+    [modo],
+  );
+  const statusBase = useMemo(() => getStatus(dateInput, cycles), [dateInput, cycles]);
+  const status = useMemo(() => {
+    if (modo === "semcaixa" && statusBase.phase === "pause") {
+      return {
+        ...statusBase,
+        title: "Pausado — não aporte nada",
+        desc: "Nesta variação não existe caixa: durante a pausa o aporte simplesmente não é feito. Nada é comprado e nada é reservado.",
+      };
+    }
+    if (modo === "semcaixa" && statusBase.phase === "buyback") {
+      return {
+        ...statusBase,
+        title: "Voltando a comprar",
+        desc: "Retome o aporte mensal normal. Como não houve caixa acumulado, não há parcelas extras de recompra.",
+      };
+    }
+    return statusBase;
+  }, [statusBase, modo]);
   const meta = PHASE_META[status.phase];
   const Icon = meta.icon;
   const progress = phaseProgress(status, dateInput);
@@ -69,14 +99,35 @@ function CalendarioPage() {
         <div className="flex items-center gap-2 text-xs font-medium text-primary mb-2">
           <CalendarClock size={14} />
           <span className="px-2 py-0.5 rounded-full bg-primary/10 border border-primary/20">
-            Estratégia de ciclo de halving
+            {MODOS.find((m) => m.id === modo)!.label}
           </span>
         </div>
         <h1 className="text-2xl lg:text-3xl font-bold tracking-tight">O que fazer / Calendário</h1>
         <p className="text-muted-foreground mt-1">
-          Saiba exatamente qual ação a DAO deve tomar hoje com base no ciclo de halving do Bitcoin.
+          Saiba exatamente qual ação a DAO deve tomar hoje conforme a estratégia de ciclo escolhida.
         </p>
       </div>
+
+      {/* Seletor de ciclo */}
+      <div className="bg-card border border-border rounded-xl p-5 space-y-3">
+        <Label className="text-sm font-semibold">Estratégia de ciclo</Label>
+        <div className="flex flex-wrap gap-2">
+          {MODOS.map((m) => (
+            <Button
+              key={m.id}
+              variant={modo === m.id ? "default" : "outline"}
+              size="sm"
+              onClick={() => setModo(m.id)}
+            >
+              {m.label}
+            </Button>
+          ))}
+        </div>
+        <p className="text-xs text-muted-foreground leading-relaxed">
+          {MODOS.find((m) => m.id === modo)!.hint}
+        </p>
+      </div>
+
 
       {/* Seletor de data */}
       <div className="bg-card border border-border rounded-xl p-5 flex flex-wrap items-center gap-4">
@@ -184,7 +235,9 @@ function CalendarioPage() {
         <div className="p-5 border-b border-border">
           <h2 className="font-semibold text-lg">Todas as datas, ciclo a ciclo</h2>
           <p className="text-xs text-muted-foreground mt-1">
-            Halvings de 2012, 2016, 2020 e 2024 são datas reais. Os seguintes são projeções de +4 anos.
+            {modo === "picos"
+              ? "Gatilhos nos topos históricos já conhecidos (2013, 2017, 2021 e 2025) — referência retrospectiva."
+              : "Halvings de 2012, 2016, 2020 e 2024 são datas reais. Os seguintes são projeções de +4 anos."}
           </p>
         </div>
         <div className="overflow-x-auto">
