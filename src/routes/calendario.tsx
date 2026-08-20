@@ -50,8 +50,29 @@ const PHASE_META: Record<
 function CalendarioPage() {
   const [rawDate, setRawDate] = useState(fmtSlash(HALVING_TODAY));
   const [dateInput, setDateInput] = useState(HALVING_TODAY);
-  const cycles = useMemo(() => buildCycles(365, 365), []);
-  const status = useMemo(() => getStatus(dateInput, cycles), [dateInput, cycles]);
+  const [modo, setModo] = useState<Modo>("halving");
+  const cycles = useMemo(
+    () => (modo === "picos" ? buildPeakCycles(365, 365) : buildCycles(365, 365)),
+    [modo],
+  );
+  const statusBase = useMemo(() => getStatus(dateInput, cycles), [dateInput, cycles]);
+  const status = useMemo(() => {
+    if (modo === "semcaixa" && statusBase.phase === "pause") {
+      return {
+        ...statusBase,
+        title: "Pausado — não aporte nada",
+        desc: "Nesta variação não existe caixa: durante a pausa o aporte simplesmente não é feito. Nada é comprado e nada é reservado.",
+      };
+    }
+    if (modo === "semcaixa" && statusBase.phase === "buyback") {
+      return {
+        ...statusBase,
+        title: "Voltando a comprar",
+        desc: "Retome o aporte mensal normal. Como não houve caixa acumulado, não há parcelas extras de recompra.",
+      };
+    }
+    return statusBase;
+  }, [statusBase, modo]);
   const meta = PHASE_META[status.phase];
   const Icon = meta.icon;
   const progress = phaseProgress(status, dateInput);
