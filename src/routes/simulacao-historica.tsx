@@ -171,7 +171,7 @@ function SimulacaoHistoricaPage() {
             <Label className="text-sm font-semibold">Aporte mensal</Label>
             <span className="font-mono text-lg font-bold">{fmtMoney(contribution)}</span>
           </div>
-          <Slider value={[contribution]} min={100} max={5000} step={100} onValueChange={(v) => setContribution(v[0])} />
+          <Slider value={[contribution]} min={10} max={5000} step={10} onValueChange={(v) => setContribution(v[0])} />
         </div>
 
         {/* Carteira */}
