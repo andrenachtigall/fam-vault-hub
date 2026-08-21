@@ -77,7 +77,7 @@ const PHASE_LABEL: Record<Fase, string> = {
 };
 
 function SimulacaoHistoricaPage() {
-  const [contribution, setContribution] = useState(1000);
+  const [contribution, setContribution] = useState(10);
   const [simStartRaw, setSimStartRaw] = useState("01/2015");
   const [simEndRaw, setSimEndRaw] = useState("07/2026");
   const [initialRaw, setInitialRaw] = useState("0");
