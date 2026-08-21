@@ -77,7 +77,7 @@ const PHASE_LABEL: Record<Fase, string> = {
 };
 
 function SimulacaoHistoricaPage() {
-  const [contribution, setContribution] = useState(1000);
+  const [contribution, setContribution] = useState(10);
   const [simStartRaw, setSimStartRaw] = useState("01/2015");
   const [simEndRaw, setSimEndRaw] = useState("07/2026");
   const [initialRaw, setInitialRaw] = useState("0");
@@ -171,7 +171,7 @@ function SimulacaoHistoricaPage() {
             <Label className="text-sm font-semibold">Aporte mensal</Label>
             <span className="font-mono text-lg font-bold">{fmtMoney(contribution)}</span>
           </div>
-          <Slider value={[contribution]} min={100} max={5000} step={100} onValueChange={(v) => setContribution(v[0])} />
+          <Slider value={[contribution]} min={10} max={5000} step={10} onValueChange={(v) => setContribution(v[0])} />
         </div>
 
         {/* Carteira */}
