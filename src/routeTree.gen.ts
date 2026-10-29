@@ -9,43 +9,18 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as SimulacaoHistoricaRouteImport } from './routes/simulacao-historica'
-import { Route as PropostasRouteImport } from './routes/propostas'
-import { Route as MembrosRouteImport } from './routes/membros'
-import { Route as ContribuicoesRouteImport } from './routes/contribuicoes'
-import { Route as CarteiraRouteImport } from './routes/carteira'
-import { Route as CalendarioRouteImport } from './routes/calendario'
-import { Route as CalculadoraRouteImport } from './routes/calculadora'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as CalculadoraRouteImport } from './routes/calculadora'
+import { Route as CalendarioRouteImport } from './routes/calendario'
+import { Route as CarteiraRouteImport } from './routes/carteira'
+import { Route as ContribuicoesRouteImport } from './routes/contribuicoes'
+import { Route as MembrosRouteImport } from './routes/membros'
+import { Route as PropostasRouteImport } from './routes/propostas'
+import { Route as SimulacaoHistoricaRouteImport } from './routes/simulacao-historica'
 
-const SimulacaoHistoricaRoute = SimulacaoHistoricaRouteImport.update({
-  id: '/simulacao-historica',
-  path: '/simulacao-historica',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PropostasRoute = PropostasRouteImport.update({
-  id: '/propostas',
-  path: '/propostas',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const MembrosRoute = MembrosRouteImport.update({
-  id: '/membros',
-  path: '/membros',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ContribuicoesRoute = ContribuicoesRouteImport.update({
-  id: '/contribuicoes',
-  path: '/contribuicoes',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const CarteiraRoute = CarteiraRouteImport.update({
-  id: '/carteira',
-  path: '/carteira',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const CalendarioRoute = CalendarioRouteImport.update({
-  id: '/calendario',
-  path: '/calendario',
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CalculadoraRoute = CalculadoraRouteImport.update({
@@ -53,9 +28,34 @@ const CalculadoraRoute = CalculadoraRouteImport.update({
   path: '/calculadora',
   getParentRoute: () => rootRouteImport,
 } as any)
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const CalendarioRoute = CalendarioRouteImport.update({
+  id: '/calendario',
+  path: '/calendario',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CarteiraRoute = CarteiraRouteImport.update({
+  id: '/carteira',
+  path: '/carteira',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ContribuicoesRoute = ContribuicoesRouteImport.update({
+  id: '/contribuicoes',
+  path: '/contribuicoes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MembrosRoute = MembrosRouteImport.update({
+  id: '/membros',
+  path: '/membros',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PropostasRoute = PropostasRouteImport.update({
+  id: '/propostas',
+  path: '/propostas',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SimulacaoHistoricaRoute = SimulacaoHistoricaRouteImport.update({
+  id: '/simulacao-historica',
+  path: '/simulacao-historica',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -136,46 +136,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/simulacao-historica': {
-      id: '/simulacao-historica'
-      path: '/simulacao-historica'
-      fullPath: '/simulacao-historica'
-      preLoaderRoute: typeof SimulacaoHistoricaRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/propostas': {
-      id: '/propostas'
-      path: '/propostas'
-      fullPath: '/propostas'
-      preLoaderRoute: typeof PropostasRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/membros': {
-      id: '/membros'
-      path: '/membros'
-      fullPath: '/membros'
-      preLoaderRoute: typeof MembrosRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/contribuicoes': {
-      id: '/contribuicoes'
-      path: '/contribuicoes'
-      fullPath: '/contribuicoes'
-      preLoaderRoute: typeof ContribuicoesRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/carteira': {
-      id: '/carteira'
-      path: '/carteira'
-      fullPath: '/carteira'
-      preLoaderRoute: typeof CarteiraRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/calendario': {
-      id: '/calendario'
-      path: '/calendario'
-      fullPath: '/calendario'
-      preLoaderRoute: typeof CalendarioRouteImport
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/calculadora': {
@@ -185,11 +150,46 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CalculadoraRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+    '/calendario': {
+      id: '/calendario'
+      path: '/calendario'
+      fullPath: '/calendario'
+      preLoaderRoute: typeof CalendarioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/carteira': {
+      id: '/carteira'
+      path: '/carteira'
+      fullPath: '/carteira'
+      preLoaderRoute: typeof CarteiraRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/contribuicoes': {
+      id: '/contribuicoes'
+      path: '/contribuicoes'
+      fullPath: '/contribuicoes'
+      preLoaderRoute: typeof ContribuicoesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/membros': {
+      id: '/membros'
+      path: '/membros'
+      fullPath: '/membros'
+      preLoaderRoute: typeof MembrosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/propostas': {
+      id: '/propostas'
+      path: '/propostas'
+      fullPath: '/propostas'
+      preLoaderRoute: typeof PropostasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/simulacao-historica': {
+      id: '/simulacao-historica'
+      path: '/simulacao-historica'
+      fullPath: '/simulacao-historica'
+      preLoaderRoute: typeof SimulacaoHistoricaRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
