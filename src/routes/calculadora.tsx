@@ -301,7 +301,7 @@ function CalculadoraPage() {
             <Label className="text-sm font-semibold">Quanto você pode aportar por mês?</Label>
             <Input
               value={fmtBRLp(aporte)}
-              onChange={(e) => setAporte(limitarAporte(parseBRLInput(e.target.value) || 0)))}
+              onChange={(e) => setAporte(limitarAporte(parseBRLInput(e.target.value) || 0))}
               onKeyDown={(e) => {
                 if (e.key === "ArrowUp" || e.key === "ArrowDown") {
                   e.preventDefault();
