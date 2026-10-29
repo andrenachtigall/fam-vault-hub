@@ -35,6 +35,7 @@ import {
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { fmtBRL, fmtBTC } from "@/lib/format";
+import { APORTE_INICIAL, APORTE_MINIMO, APORTE_PASSO, limitarAporte } from "@/lib/calculadora-aporte";
 
 export const Route = createFileRoute("/calculadora")({
   head: () => ({
@@ -45,6 +46,10 @@ export const Route = createFileRoute("/calculadora")({
         content:
           "Calculadora de independência financeira em Bitcoin via DCA. Simule cenários de retorno e descubra quanto aportar.",
       },
+      { property: "og:title", content: "Calculadora — CryptoDAO Familiar" },
+      { property: "og:description", content: "Simule aportes mensais em Bitcoin e planeje sua independência financeira." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: CalculadoraPage,
@@ -143,7 +148,7 @@ function parseBRLInput(s: string) {
 function CalculadoraPage() {
   const navigate = useNavigate();
   const [meta, setMeta] = useState(1_000_000);
-  const [aporte, setAporte] = useState(500);
+  const [aporte, setAporte] = useState(APORTE_INICIAL);
   const [anos, setAnos] = useState(10);
   const [precoBTC, setPrecoBTC] = useState(PRECO_BTC_DEFAULT);
   const [precoLoading, setPrecoLoading] = useState(false);
@@ -296,21 +301,21 @@ function CalculadoraPage() {
             <Label className="text-sm font-semibold">Quanto você pode aportar por mês?</Label>
             <Input
               value={fmtBRLp(aporte)}
-              onChange={(e) => setAporte(Math.max(50, Math.min(10_000, parseBRLInput(e.target.value) || 0)))}
+              onChange={(e) => setAporte(limitarAporte(parseBRLInput(e.target.value) || 0))}
               onKeyDown={(e) => {
                 if (e.key === "ArrowUp" || e.key === "ArrowDown") {
                   e.preventDefault();
-                  const delta = e.key === "ArrowUp" ? 10 : -10;
-                  setAporte((v) => Math.max(50, Math.min(10_000, v + delta)));
+                  const delta = e.key === "ArrowUp" ? APORTE_PASSO : -APORTE_PASSO;
+                  setAporte((v) => limitarAporte(v + delta));
                 }
               }}
               className="font-mono text-lg"
             />
             <Slider
               value={[aporte]}
-              min={50}
+              min={APORTE_MINIMO}
               max={10_000}
-              step={50}
+              step={APORTE_PASSO}
               onValueChange={(v) => setAporte(v[0])}
             />
             <div className="text-xs text-muted-foreground">
