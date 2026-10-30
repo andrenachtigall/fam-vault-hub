@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   buildCycles,
+  build75WeekCycles,
   getStatus,
   phaseProgress,
   buildIcs,
@@ -18,7 +19,7 @@ import {
   type Fase,
 } from "@/lib/estrategia-ciclo";
 
-type Modo = 6 | 12 | 18;
+type Modo = 6 | 12 | 18 | "weeks75" | "weeks75Lump";
 
 const MODOS: Array<{ id: Modo; label: string; days: number; hint: string }> = [
   {
@@ -39,6 +40,14 @@ const MODOS: Array<{ id: Modo; label: string; days: number; hint: string }> = [
     days: 548,
     hint: "Pausa de 18 meses após a venda e recompra distribuída nos 18 meses seguintes — ciclo longo, mais tempo fora do mercado.",
   },
+  {
+    id: "weeks75", label: "75 semanas · recompra em 12x", days: 525,
+    hint: "Venda 75 semanas após o halving. Acumule aportes em caixa por outras 75 semanas e recompre em 12 parcelas mensais.",
+  },
+  {
+    id: "weeks75Lump", label: "75 semanas · recompra à vista", days: 525,
+    hint: "Venda 75 semanas após o halving. Acumule aportes em caixa por outras 75 semanas e recompre todo o caixa de uma vez.",
+  },
 ];
 
 
@@ -47,6 +56,10 @@ export const Route = createFileRoute("/calendario")({
     meta: [
       { title: "O que fazer / Calendário — CryptoDAO Familiar" },
       { name: "description", content: "Calendário de ações da estratégia de ciclo de halving do Bitcoin para a DAO familiar." },
+      { property: "og:title", content: "Calendário de ciclos — CryptoDAO Familiar" },
+      { property: "og:description", content: "Datas de venda, pausa e recompra para ciclos de 6, 12, 18 meses e regra das 75 semanas." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: CalendarioPage,
@@ -66,10 +79,12 @@ function CalendarioPage() {
   const [rawDate, setRawDate] = useState(fmtSlash(HALVING_TODAY));
   const [dateInput, setDateInput] = useState(HALVING_TODAY);
   const [modo, setModo] = useState<Modo>(12);
-  const modoAtual = MODOS.find((m) => m.id === modo)!;
+  const modoAtual = MODOS.find((m) => m.id === modo) ?? MODOS[1];
   const cycles = useMemo(
-    () => buildCycles(modoAtual.days, modoAtual.days),
-    [modoAtual.days],
+    () => modo === "weeks75" ? build75WeekCycles("installments")
+      : modo === "weeks75Lump" ? build75WeekCycles("lump")
+      : buildCycles(modoAtual.days, modoAtual.days),
+    [modo, modoAtual.days],
   );
   const status = useMemo(() => getStatus(dateInput, cycles), [dateInput, cycles]);
 
@@ -110,7 +125,7 @@ function CalendarioPage() {
 
       {/* Seletor de ciclo */}
       <div className="bg-card border border-border rounded-xl p-5 space-y-3">
-        <Label className="text-sm font-semibold">Duração do ciclo (pausa e recompra)</Label>
+        <Label className="text-sm font-semibold">Estratégia e duração do ciclo</Label>
         <div className="flex flex-wrap gap-2">
           {MODOS.map((m) => (
             <Button
@@ -180,7 +195,7 @@ function CalendarioPage() {
         )}
         <a
           href={icsHref}
-          download="cryptodao-estrategia-halving.ics"
+          download={`cryptodao-ciclo-${modo}.ics`}
           className="ml-auto inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline"
         >
           <Download size={16} />
@@ -236,7 +251,8 @@ function CalendarioPage() {
           <h2 className="font-semibold text-lg">Todas as datas, ciclo a ciclo</h2>
           <p className="text-xs text-muted-foreground mt-1">
             Halvings de 2012, 2016, 2020 e 2024 são datas reais; os seguintes são projeções de +4 anos.
-            Pausa e recompra de {modo} meses cada.
+            {typeof modo === "number" ? ` Pausa e recompra de ${modo} meses cada.`
+              : " Venda 75 semanas após o halving; pausa de 75 semanas antes da recompra."}
           </p>
 
         </div>
@@ -248,7 +264,7 @@ function CalendarioPage() {
                 <th className="px-3 py-3 font-medium">Halving</th>
                 <th className="px-3 py-3 font-medium">Vende tudo</th>
                 <th className="px-3 py-3 font-medium">Fim da pausa</th>
-                <th className="px-3 py-3 font-medium">Fim da recompra</th>
+                <th className="px-3 py-3 font-medium">{modo === "weeks75Lump" ? "Recompra à vista" : "Fim da recompra"}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">

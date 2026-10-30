@@ -18,6 +18,7 @@ export type Ciclo = {
   trigger: string;
   pauseEnd: string;
   buybackEnd: string;
+  buybackMode?: "installments" | "lump";
 };
 
 export type Fase = "buy" | "sell" | "pause" | "buyback";
@@ -43,6 +44,8 @@ export type SerieSimulacao = {
   cycloValue: number;
   ncValue: number;
   topValue: number;
+  weeks75Value: number;
+  weeks75LumpValue: number;
 };
 
 export type ResultadoFinal = {
@@ -53,6 +56,7 @@ export type ResultadoFinal = {
   cagr: number;
   xirr: number | null;
   phase?: Fase;
+  maxDrawdown?: number;
 };
 
 export type ResultadoSimulacao = {
@@ -64,6 +68,8 @@ export type ResultadoSimulacao = {
   cycloFinal: ResultadoFinal;
   ncFinal: ResultadoFinal;
   topFinal: ResultadoFinal;
+  weeks75Final: ResultadoFinal;
+  weeks75LumpFinal: ResultadoFinal;
 };
 
 function addDays(dateStr: string, days: number) {
@@ -97,6 +103,20 @@ export function buildPeakCycles(pauseDays = 365, buybackDays = 365): Ciclo[] {
     const pauseEnd = addDays(top, pauseDays);
     const buybackEnd = addDays(pauseEnd, buybackDays);
     return { n: i + 1, halving: null, trigger: top, pauseEnd, buybackEnd };
+  });
+}
+
+export function build75WeekCycles(mode: "installments" | "lump" = "installments"): Ciclo[] {
+  return projectHalvings(9).map((halving, i) => {
+    const trigger = addDays(halving, 75 * 7);
+    const pauseEnd = addDays(trigger, 75 * 7);
+    const end = new Date(pauseEnd + "T00:00:00Z");
+    end.setUTCFullYear(end.getUTCFullYear() + 1);
+    return {
+      n: i + 1, halving, trigger, pauseEnd,
+      buybackEnd: mode === "lump" ? pauseEnd : end.toISOString().slice(0, 10),
+      buybackMode: mode,
+    };
   });
 }
 
@@ -346,6 +366,45 @@ export function runSimulation(
 
   const series: SerieSimulacao[] = [];
 
+  const newStrategies = (["installments", "lump"] as const).map((mode) => ({
+    mode, cycles: build75WeekCycles(mode), holdings: initHoldings(), cash: 0,
+    invested: initialValue, phase: "buy" as Fase, installment: 0, remaining: 0,
+    flows: initFlow.slice(), peak: 1, index: 1, lastValue: initialValue, maxDrawdown: 0,
+    events: build75WeekCycles(mode).flatMap((c) => [
+      { date: c.trigger, kind: "sell" as const },
+      { date: c.pauseEnd, kind: "buyback" as const },
+    ]).filter((e) => e.date >= simStart && e.date <= simEnd).sort((a, b) => a.date.localeCompare(b.date)),
+    eventIndex: 0,
+  }));
+  // Start mid-cycle in that cycle's phase; never replay prior cycles against fresh capital.
+  for (const s of newStrategies) {
+    const active = s.cycles.find((c) => simStart >= c.trigger && simStart < c.buybackEnd);
+    if (active && simStart < active.pauseEnd) {
+      s.holdings = zeroHoldings(); s.cash = initialValue; s.phase = "pause";
+    } else if (active && active.buybackMode === "installments") {
+      const start = new Date(active.pauseEnd + "T00:00:00Z");
+      const current = new Date(simStart + "T00:00:00Z");
+      const elapsed = (current.getUTCFullYear() - start.getUTCFullYear()) * 12 + current.getUTCMonth() - start.getUTCMonth();
+      s.holdings = zeroHoldings(); s.cash = initialValue; s.phase = "buyback";
+      s.remaining = Math.max(1, 12 - elapsed); s.installment = s.cash / s.remaining;
+    }
+  }
+
+  function advanceStrategy(s: typeof newStrategies[number], date: string) {
+    while (s.events[s.eventIndex] && s.events[s.eventIndex].date <= date) {
+      const event = s.events[s.eventIndex];
+      const eventPrices = pricesAt(toTime(event.date));
+      if (event.kind === "sell") {
+        s.cash += portfolioValue(s.holdings, eventPrices); s.holdings = zeroHoldings(); s.phase = "pause";
+      } else if (s.mode === "lump") {
+        buyInto(s.holdings, s.cash, eventPrices, weights); s.cash = 0; s.phase = "buy";
+      } else {
+        s.phase = "buyback"; s.installment = s.cash / 12; s.remaining = 12;
+      }
+      s.eventIndex += 1;
+    }
+  }
+
   for (const m of months) {
     const t = toTime(m), prices = pricesAt(t);
 
@@ -400,6 +459,29 @@ export function runSimulation(
     }
     topFlows.push({ date: m, amount: -monthlyContribution });
 
+    const newValues = newStrategies.map((s) => {
+      advanceStrategy(s, m);
+      const beforeContribution = portfolioValue(s.holdings, prices) + s.cash;
+      if (s.lastValue > 0) s.index *= beforeContribution / s.lastValue;
+      s.peak = Math.max(s.peak, s.index);
+      s.maxDrawdown = Math.min(s.maxDrawdown, s.index / s.peak - 1);
+      if (s.phase === "pause") s.cash += monthlyContribution;
+      else {
+        if (s.phase === "buyback") {
+          const buy = s.remaining === 1 ? s.cash : Math.min(s.installment, s.cash);
+          buyInto(s.holdings, buy, prices, weights); s.cash -= buy; s.remaining -= 1;
+          if (s.remaining <= 0) { s.cash = 0; s.phase = "buy"; }
+        }
+        buyInto(s.holdings, monthlyContribution, prices, weights);
+      }
+      s.invested += monthlyContribution;
+      s.flows.push({ date: m, amount: -monthlyContribution });
+      const value = portfolioValue(s.holdings, prices) + s.cash;
+      // External contributions do not change the time-weighted drawdown index.
+      s.lastValue = value;
+      return value;
+    });
+
     series.push({
       date: m,
       label: fmtDatePt(m),
@@ -408,6 +490,8 @@ export function runSimulation(
       cycloValue: portfolioValue(cycloH, prices) + cycloCash,
       ncValue: portfolioValue(ncH, prices) + ncCash,
       topValue: portfolioValue(topH, prices) + topCash,
+      weeks75Value: newValues[0],
+      weeks75LumpValue: newValues[1],
     });
   }
 
@@ -427,6 +511,16 @@ export function runSimulation(
   cycloFlows.push({ date: simEnd, amount: cycloValue });
   ncFlows.push({ date: simEnd, amount: ncValue });
   topFlows.push({ date: simEnd, amount: topValue });
+
+  const newFinals = newStrategies.map((s) => {
+    advanceStrategy(s, simEnd);
+    const value = portfolioValue(s.holdings, pricesAt(toTime(simEnd))) + s.cash;
+    return {
+      holdings: s.holdings, cash: s.cash, invested: s.invested, value, phase: s.phase,
+      cagr: cagrApprox(value, s.invested),
+      xirr: xirr([...s.flows, { date: simEnd, amount: value }]), maxDrawdown: s.maxDrawdown,
+    };
+  });
 
   const pauseWindows: Array<{ start: string; end: string; cycle: number }> = [];
   const buybackWindows: Array<{ start: string; end: string; cycle: number }> = [];
@@ -458,6 +552,8 @@ export function runSimulation(
     cycloFinal: { holdings: cycloH, cash: cycloCash, invested: cycloInvested, value: cycloValue, phase, cagr: cagrApprox(cycloValue, cycloInvested), xirr: xirr(cycloFlows) },
     ncFinal: { holdings: ncH, cash: ncCash, invested: ncInvested, value: ncValue, phase: ncPhase, cagr: cagrApprox(ncValue, ncInvested), xirr: xirr(ncFlows) },
     topFinal: { holdings: topH, cash: topCash, invested: topInvested, value: topValue, phase: topPhase, cagr: cagrApprox(topValue, topInvested), xirr: xirr(topFlows) },
+    weeks75Final: newFinals[0],
+    weeks75LumpFinal: newFinals[1],
   };
 }
 
@@ -484,6 +580,9 @@ export function getStatus(date: string, cycles: Ciclo[]): StatusFase {
         start: c.trigger,
         until: c.pauseEnd,
       };
+    }
+    if (date === c.pauseEnd && c.buybackMode === "lump") {
+      return { phase: "buyback", title: "Recomprar à vista", desc: "Compre com todo o caixa acumulado de uma vez e retome os aportes mensais normais.", cycle: c, start: c.pauseEnd, until: c.pauseEnd };
     }
     if (date < c.buybackEnd) {
       return { phase: "buyback", title: "Recomprando", desc: "Todo mês: aporte normal + 1/12 do caixa acumulado na pausa, os dois comprando.", cycle: c, start: c.pauseEnd, until: c.buybackEnd };
@@ -518,9 +617,9 @@ export function prevTransition(date: string, cycles: Ciclo[]) {
 export function buildIcs(cycles: Ciclo[]) {
   const events: Array<{ date: string; title: string; desc: string }> = [];
   for (const c of cycles) {
-    if (c.trigger >= HALVING_TODAY) events.push({ date: c.trigger, title: "Carteira — Vender tudo (500 dias pós-halving)", desc: `Ciclo ${c.n}. Zere a posição e converta em reais.` });
-    if (c.pauseEnd >= HALVING_TODAY) events.push({ date: c.pauseEnd, title: "Carteira — Fim da pausa: começa a recompra", desc: `Ciclo ${c.n}. Aporte normal + 1/12 do caixa acumulado, todo mês, por 1 ano.` });
-    if (c.buybackEnd >= HALVING_TODAY) events.push({ date: c.buybackEnd, title: "Carteira — Fim da recompra: volta ao normal", desc: `Ciclo ${c.n} encerrado. Volte a comprar normalmente.` });
+    if (c.trigger >= HALVING_TODAY) events.push({ date: c.trigger, title: `Carteira — Vender tudo (${c.buybackMode ? "75 semanas" : "500 dias"} pós-halving)`, desc: `Ciclo ${c.n}. Zere a posição e converta em reais.` });
+    if (c.pauseEnd >= HALVING_TODAY) events.push({ date: c.pauseEnd, title: c.buybackMode === "lump" ? "Carteira — Recomprar todo o caixa à vista" : "Carteira — Fim da pausa: começa a recompra", desc: c.buybackMode === "lump" ? `Ciclo ${c.n}. Compre com todo o caixa de uma vez e retome os aportes mensais.` : `Ciclo ${c.n}. Aporte normal + caixa distribuído durante a recompra.` });
+    if (c.buybackEnd >= HALVING_TODAY && c.buybackMode !== "lump") events.push({ date: c.buybackEnd, title: "Carteira — Fim da recompra: volta ao normal", desc: `Ciclo ${c.n} encerrado. Volte a comprar normalmente.` });
   }
   const dtstamp = HALVING_TODAY.replace(/-/g, "") + "T090000Z";
   const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//CryptoDAO-EstrategiaB-Halving//PT"];

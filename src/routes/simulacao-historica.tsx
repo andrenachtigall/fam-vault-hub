@@ -48,12 +48,12 @@ export const Route = createFileRoute("/simulacao-historica")({
       {
         name: "description",
         content:
-          "Compare DCA simples, ciclo de halving, ciclo sem caixa e venda no topo histórico sobre uma carteira BTC/ETH/SOL.",
+          "Compare seis estratégias de BTC, ETH e SOL, incluindo a regra das 75 semanas com recompra em 12 meses ou à vista.",
       },
       { property: "og:title", content: "Simulação Histórica — CryptoDAO Familiar" },
       {
         property: "og:description",
-        content: "Quatro estratégias de aporte mensal comparadas em dados históricos de BTC, ETH e SOL.",
+        content: "Seis estratégias de aporte mensal comparadas em dados históricos de BTC, ETH e SOL.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -67,6 +67,8 @@ const C = {
   cyclo: "#8B5CF6",
   nc: "#F59E0B",
   top: "#38BDF8",
+  weeks75: "var(--strategy-installments)",
+  weeks75Lump: "var(--strategy-lump)",
 };
 
 const PHASE_LABEL: Record<Fase, string> = {
@@ -136,6 +138,8 @@ function SimulacaoHistoricaPage() {
         cycloValue: conv(s.cycloValue),
         ncValue: conv(s.ncValue),
         topValue: conv(s.topValue),
+        weeks75Value: conv(s.weeks75Value),
+        weeks75LumpValue: conv(s.weeks75LumpValue),
       })),
     [result.series, moeda],
   );
@@ -159,8 +163,7 @@ function SimulacaoHistoricaPage() {
         </div>
         <h1 className="text-2xl lg:text-3xl font-bold tracking-tight">Simulação Histórica</h1>
         <p className="text-muted-foreground mt-1">
-          Mesmo aporte mensal, quatro estratégias: DCA simples, ciclo de halving, ciclo sem caixa e venda no topo
-          histórico — sobre uma carteira de BTC, ETH e SOL.
+          Carteira BTC, ETH e SOL — DCA, ciclos de halving, topo histórico e regra das 75 semanas.
         </p>
       </div>
 
@@ -256,7 +259,7 @@ function SimulacaoHistoricaPage() {
       </div>
 
       {/* Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
         <ResultCard title="DCA simples" subtitle="Compra todo mês, nunca vende" color={C.simple} data={result.simpleFinal} fmtMoney={fmtMoney} />
         <ResultCard
           title="Ciclo de halving"
@@ -279,7 +282,27 @@ function SimulacaoHistoricaPage() {
           data={result.topFinal}
           fmtMoney={fmtMoney}
         />
+        <ResultCard
+          title="Regra das 75 semanas (recompra em 12x)"
+          subtitle={`Fim do período: ${PHASE_LABEL[result.weeks75Final.phase ?? "buy"]}`}
+          color={C.weeks75}
+          data={result.weeks75Final}
+          fmtMoney={fmtMoney}
+        />
+        <ResultCard
+          title="Regra das 75 semanas (recompra à vista)"
+          subtitle={`Fim do período: ${PHASE_LABEL[result.weeks75LumpFinal.phase ?? "buy"]}`}
+          color={C.weeks75Lump}
+          data={result.weeks75LumpFinal}
+          fmtMoney={fmtMoney}
+        />
       </div>
+
+      <p className="text-xs text-muted-foreground leading-relaxed">
+        Regra das 75 semanas: venda 525 dias após o halving; acumule os aportes em caixa por mais 525 dias.
+        Depois, recompre em 12 parcelas mensais ou aplique todo o caixa à vista. Essas duas estratégias têm prazos fixos,
+        independentes da duração selecionada acima. Caixa sem rendimento; taxas e impostos não incluídos.
+      </p>
 
       {/* Diferença */}
       <div
@@ -318,7 +341,7 @@ function SimulacaoHistoricaPage() {
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={chartData} margin={{ top: 4, right: 16, left: 0, bottom: 4 }}>
               <defs>
-                {(["simple", "cyclo", "nc", "top"] as const).map((k) => (
+                {(["simple", "cyclo", "nc", "top", "weeks75", "weeks75Lump"] as const).map((k) => (
                   <linearGradient key={k} id={`g-${k}`} x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor={C[k]} stopOpacity={0.28} />
                     <stop offset="100%" stopColor={C[k]} stopOpacity={0} />
@@ -355,6 +378,8 @@ function SimulacaoHistoricaPage() {
               <Area type="monotone" dataKey="cycloValue" name="Ciclo de halving" stroke={C.cyclo} fill="url(#g-cyclo)" strokeWidth={2} />
               <Area type="monotone" dataKey="ncValue" name="Ciclo sem caixa" stroke={C.nc} fill="url(#g-nc)" strokeWidth={1.5} strokeDasharray="4 3" />
               <Area type="monotone" dataKey="topValue" name="Vende no topo" stroke={C.top} fill="url(#g-top)" strokeWidth={1.5} strokeDasharray="2 3" />
+              <Area type="monotone" dataKey="weeks75Value" name="75 semanas · 12x" stroke={C.weeks75} fill="url(#g-weeks75)" strokeWidth={2} />
+              <Area type="monotone" dataKey="weeks75LumpValue" name="75 semanas · à vista" stroke={C.weeks75Lump} fill="url(#g-weeks75Lump)" strokeWidth={2} strokeDasharray="6 3" />
             </AreaChart>
           </ResponsiveContainer>
         </div>
@@ -424,7 +449,7 @@ function ResultCard({
       </div>
       <div className="text-xs text-muted-foreground mb-3">{subtitle}</div>
       <div className="font-mono text-xl font-bold">{fmtMoney(data.value)}</div>
-      <div className={`text-xs mt-1 ${pct >= 0 ? "text-emerald-400" : "text-destructive"}`}>
+      <div className={`text-xs mt-1 ${pct >= 0 ? "text-success" : "text-destructive"}`}>
         {pct >= 0 ? "+" : ""}
         {pct.toFixed(1)}% sobre {fmtMoney(data.invested)}
       </div>
@@ -442,6 +467,11 @@ function ResultCard({
           {holdingsLabel(data.holdings)}
           {data.cash > 0.01 ? ` · ${fmtMoney(data.cash)} em caixa` : ""}
         </div>
+        {data.maxDrawdown !== undefined && (
+          <div>
+            Drawdown máx. mensal: <span className="font-mono text-destructive">{(data.maxDrawdown * 100).toFixed(1)}%</span>
+          </div>
+        )}
       </div>
     </div>
   );

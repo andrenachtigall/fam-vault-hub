@@ -32,6 +32,8 @@
   --color-destructive-foreground: var(--destructive-foreground);
   --color-success: var(--success);
   --color-warning: var(--warning);
+  --color-strategy-installments: var(--strategy-installments);
+  --color-strategy-lump: var(--strategy-lump);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -49,6 +51,8 @@
 }
 
 :root {
+  --strategy-installments: oklch(0.77 0.15 340);
+  --strategy-lump: oklch(0.76 0.14 195);
   --radius: 0.75rem;
   /* Bitcoin Dark theme */
   --background: oklch(0.16 0.02 260);            /* #0A0E1A */
