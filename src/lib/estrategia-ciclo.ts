@@ -369,7 +369,7 @@ export function runSimulation(
   const newStrategies = (["installments", "lump"] as const).map((mode) => ({
     mode, cycles: build75WeekCycles(mode), holdings: initHoldings(), cash: 0,
     invested: initialValue, phase: "buy" as Fase, installment: 0, remaining: 0,
-    flows: initFlow.slice(), peak: initialValue, maxDrawdown: 0,
+    flows: initFlow.slice(), peak: 1, index: 1, lastValue: initialValue, maxDrawdown: 0,
     events: build75WeekCycles(mode).flatMap((c) => [
       { date: c.trigger, kind: "sell" as const },
       { date: c.pauseEnd, kind: "buyback" as const },
@@ -461,6 +461,10 @@ export function runSimulation(
 
     const newValues = newStrategies.map((s) => {
       advanceStrategy(s, m);
+      const beforeContribution = portfolioValue(s.holdings, prices) + s.cash;
+      if (s.lastValue > 0) s.index *= beforeContribution / s.lastValue;
+      s.peak = Math.max(s.peak, s.index);
+      s.maxDrawdown = Math.min(s.maxDrawdown, s.index / s.peak - 1);
       if (s.phase === "pause") s.cash += monthlyContribution;
       else {
         if (s.phase === "buyback") {
@@ -473,10 +477,8 @@ export function runSimulation(
       s.invested += monthlyContribution;
       s.flows.push({ date: m, amount: -monthlyContribution });
       const value = portfolioValue(s.holdings, prices) + s.cash;
-      // Net out external contributions for drawdown, using a unitized portfolio index.
-      const previous = s.peak === 0 ? value : s.peak;
-      s.peak = Math.max(previous + monthlyContribution, value);
-      if (s.peak > 0) s.maxDrawdown = Math.min(s.maxDrawdown, value / s.peak - 1);
+      // External contributions do not change the time-weighted drawdown index.
+      s.lastValue = value;
       return value;
     });
 
