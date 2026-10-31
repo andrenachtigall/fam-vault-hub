@@ -106,17 +106,23 @@ export function buildPeakCycles(pauseDays = 365, buybackDays = 365): Ciclo[] {
   });
 }
 
+// Recompra à vista: venda em halving + 528 dias; recompra em próximo halving − 525 dias.
+export function buildLump75Cycles(): Ciclo[] {
+  const halvings = projectHalvings(9);
+  return halvings.slice(0, -1).map((halving, i) => {
+    const pauseEnd = addDays(halvings[i + 1], -525);
+    return { n: i + 1, halving, trigger: addDays(halving, 528), pauseEnd, buybackEnd: pauseEnd, buybackMode: "lump" };
+  });
+}
+
 export function build75WeekCycles(mode: "installments" | "lump" = "installments"): Ciclo[] {
+  if (mode === "lump") return buildLump75Cycles();
   return projectHalvings(9).map((halving, i) => {
     const trigger = addDays(halving, 75 * 7);
     const pauseEnd = addDays(trigger, 75 * 7);
     const end = new Date(pauseEnd + "T00:00:00Z");
     end.setUTCFullYear(end.getUTCFullYear() + 1);
-    return {
-      n: i + 1, halving, trigger, pauseEnd,
-      buybackEnd: mode === "lump" ? pauseEnd : end.toISOString().slice(0, 10),
-      buybackMode: mode,
-    };
+    return { n: i + 1, halving, trigger, pauseEnd, buybackEnd: end.toISOString().slice(0, 10), buybackMode: mode };
   });
 }
 
@@ -366,7 +372,15 @@ export function runSimulation(
 
   const series: SerieSimulacao[] = [];
 
-  const newStrategies = (["installments", "lump"] as const).map((mode) => ({
+  // Recompra à vista segue a especificação mensal do usuário (operações no 1º dia do mês).
+  const lumpCycles = buildLump75Cycles();
+  let lumpH = initHoldings(), lumpCash = 0, lumpInvested = initialValue, lumpPhase: Fase = "buy";
+  let lumpIdx = lumpCycles.findIndex((c) => c.pauseEnd > simStart);
+  if (lumpIdx < 0) lumpIdx = lumpCycles.length;
+  let lumpPeak = 0, lumpMaxDrawdown = 0;
+  const lumpFlows = initFlow.slice();
+
+  const newStrategies = (["installments"] as const).map((mode) => ({
     mode, cycles: build75WeekCycles(mode), holdings: initHoldings(), cash: 0,
     invested: initialValue, phase: "buy" as Fase, installment: 0, remaining: 0,
     flows: initFlow.slice(), peak: 1, index: 1, lastValue: initialValue, maxDrawdown: 0,
@@ -396,8 +410,6 @@ export function runSimulation(
       const eventPrices = pricesAt(toTime(event.date));
       if (event.kind === "sell") {
         s.cash += portfolioValue(s.holdings, eventPrices); s.holdings = zeroHoldings(); s.phase = "pause";
-      } else if (s.mode === "lump") {
-        buyInto(s.holdings, s.cash, eventPrices, weights); s.cash = 0; s.phase = "buy";
       } else {
         s.phase = "buyback"; s.installment = s.cash / 12; s.remaining = 12;
       }
@@ -482,6 +494,18 @@ export function runSimulation(
       return value;
     });
 
+    // Regra das 75 semanas (recompra à vista): passos 1–6 da especificação, nesta ordem.
+    const lumpCyc = lumpCycles[lumpIdx];
+    if (lumpCyc && lumpPhase === "buy" && m >= lumpCyc.trigger) { lumpCash += portfolioValue(lumpH, prices); lumpH = zeroHoldings(); lumpPhase = "pause"; }
+    if (lumpCyc && lumpPhase === "pause" && m >= lumpCyc.pauseEnd) { buyInto(lumpH, lumpCash, prices, weights); lumpCash = 0; lumpPhase = "buy"; lumpIdx += 1; }
+    if (lumpPhase === "buy") buyInto(lumpH, monthlyContribution, prices, weights);
+    else lumpCash += monthlyContribution;
+    lumpInvested += monthlyContribution;
+    lumpFlows.push({ date: m, amount: -monthlyContribution });
+    const lumpMonthValue = portfolioValue(lumpH, prices) + lumpCash;
+    lumpPeak = Math.max(lumpPeak, lumpMonthValue);
+    if (lumpPeak > 0) lumpMaxDrawdown = Math.min(lumpMaxDrawdown, lumpMonthValue / lumpPeak - 1);
+
     series.push({
       date: m,
       label: fmtDatePt(m),
@@ -491,7 +515,7 @@ export function runSimulation(
       ncValue: portfolioValue(ncH, prices) + ncCash,
       topValue: portfolioValue(topH, prices) + topCash,
       weeks75Value: newValues[0],
-      weeks75LumpValue: newValues[1],
+      weeks75LumpValue: lumpMonthValue,
     });
   }
 
@@ -521,6 +545,13 @@ export function runSimulation(
       xirr: xirr([...s.flows, { date: simEnd, amount: value }]), maxDrawdown: s.maxDrawdown,
     };
   });
+  const lumpValue = portfolioValue(lumpH, lastPrices) + lumpCash;
+  const lumpFinal: ResultadoFinal = {
+    holdings: lumpH, cash: lumpCash, invested: lumpInvested, value: lumpValue, phase: lumpPhase,
+    cagr: cagrApprox(lumpValue, lumpInvested),
+    xirr: xirr([...lumpFlows, { date: months[months.length - 1], amount: lumpValue }]),
+    maxDrawdown: lumpMaxDrawdown,
+  };
 
   const pauseWindows: Array<{ start: string; end: string; cycle: number }> = [];
   const buybackWindows: Array<{ start: string; end: string; cycle: number }> = [];
@@ -553,7 +584,7 @@ export function runSimulation(
     ncFinal: { holdings: ncH, cash: ncCash, invested: ncInvested, value: ncValue, phase: ncPhase, cagr: cagrApprox(ncValue, ncInvested), xirr: xirr(ncFlows) },
     topFinal: { holdings: topH, cash: topCash, invested: topInvested, value: topValue, phase: topPhase, cagr: cagrApprox(topValue, topInvested), xirr: xirr(topFlows) },
     weeks75Final: newFinals[0],
-    weeks75LumpFinal: newFinals[1],
+    weeks75LumpFinal: lumpFinal,
   };
 }
 
