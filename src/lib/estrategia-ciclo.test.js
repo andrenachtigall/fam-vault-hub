@@ -54,7 +54,8 @@ describe("Regra das 75 semanas · recompra à vista", () => {
     const r = simulate("2016-07-01", "2026-07-01");
     const at = (d) => r.series.find((s) => s.date === d).weeks75LumpValue;
     expect(at("2021-11-01")).toBeCloseTo(54244.53 + 10, 0);
-    expect(at("2022-12-01")).toBeCloseTo(0.612681 * pricesAt(toTime("2022-12-01")).BTC, 0);
+    // Caixa de 54.374,53 + aporte de R$ 10 do mesmo mês, comprados juntos.
+    expect(at("2022-12-01")).toBeCloseTo(54384.53, 0);
   });
   test("início dentro da pausa acumula caixa até a recompra", () => {
     const r = simulate("2022-01-01", "2022-11-01", 100);

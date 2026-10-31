@@ -410,8 +410,6 @@ export function runSimulation(
       const eventPrices = pricesAt(toTime(event.date));
       if (event.kind === "sell") {
         s.cash += portfolioValue(s.holdings, eventPrices); s.holdings = zeroHoldings(); s.phase = "pause";
-      } else if (s.mode === "lump") {
-        buyInto(s.holdings, s.cash, eventPrices, weights); s.cash = 0; s.phase = "buy";
       } else {
         s.phase = "buyback"; s.installment = s.cash / 12; s.remaining = 12;
       }
