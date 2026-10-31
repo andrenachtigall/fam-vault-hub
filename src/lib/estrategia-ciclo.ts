@@ -106,17 +106,23 @@ export function buildPeakCycles(pauseDays = 365, buybackDays = 365): Ciclo[] {
   });
 }
 
+// Recompra à vista: venda em halving + 528 dias; recompra em próximo halving − 525 dias.
+export function buildLump75Cycles(): Ciclo[] {
+  const halvings = projectHalvings(9);
+  return halvings.slice(0, -1).map((halving, i) => {
+    const pauseEnd = addDays(halvings[i + 1], -525);
+    return { n: i + 1, halving, trigger: addDays(halving, 528), pauseEnd, buybackEnd: pauseEnd, buybackMode: "lump" };
+  });
+}
+
 export function build75WeekCycles(mode: "installments" | "lump" = "installments"): Ciclo[] {
+  if (mode === "lump") return buildLump75Cycles();
   return projectHalvings(9).map((halving, i) => {
     const trigger = addDays(halving, 75 * 7);
     const pauseEnd = addDays(trigger, 75 * 7);
     const end = new Date(pauseEnd + "T00:00:00Z");
     end.setUTCFullYear(end.getUTCFullYear() + 1);
-    return {
-      n: i + 1, halving, trigger, pauseEnd,
-      buybackEnd: mode === "lump" ? pauseEnd : end.toISOString().slice(0, 10),
-      buybackMode: mode,
-    };
+    return { n: i + 1, halving, trigger, pauseEnd, buybackEnd: end.toISOString().slice(0, 10), buybackMode: mode };
   });
 }
 
@@ -366,7 +372,15 @@ export function runSimulation(
 
   const series: SerieSimulacao[] = [];
 
-  const newStrategies = (["installments", "lump"] as const).map((mode) => ({
+  // Recompra à vista segue a especificação mensal do usuário (operações no 1º dia do mês).
+  const lumpCycles = buildLump75Cycles();
+  let lumpH = initHoldings(), lumpCash = 0, lumpInvested = initialValue, lumpPhase: Fase = "buy";
+  let lumpIdx = lumpCycles.findIndex((c) => c.pauseEnd > simStart);
+  if (lumpIdx < 0) lumpIdx = lumpCycles.length;
+  let lumpPeak = 0, lumpMaxDrawdown = 0;
+  const lumpFlows = initFlow.slice();
+
+  const newStrategies = (["installments"] as const).map((mode) => ({
     mode, cycles: build75WeekCycles(mode), holdings: initHoldings(), cash: 0,
     invested: initialValue, phase: "buy" as Fase, installment: 0, remaining: 0,
     flows: initFlow.slice(), peak: 1, index: 1, lastValue: initialValue, maxDrawdown: 0,
