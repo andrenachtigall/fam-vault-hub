@@ -61,7 +61,8 @@ describe("Regra das 75 semanas · recompra à vista", () => {
     const r = simulate("2022-01-01", "2022-11-01", 100);
     expect(r.weeks75LumpFinal.phase).toBe("pause");
     expect(r.weeks75LumpFinal.holdings.BTC).toBe(0);
-    expect(r.weeks75LumpFinal.cash).toBeCloseTo(100 * pricesAt(toTime("2022-01-01")).BTC / pricesAt(toTime("2022-01-01")).BTC + 110, 6);
+    // R$ 100 iniciais + 11 aportes de R$ 10, todos mantidos em caixa.
+    expect(r.weeks75LumpFinal.cash).toBeCloseTo(210, 6);
   });
   test("calendário e export usam a nova data de recompra", () => {
     const cycles = build75WeekCycles("lump");
