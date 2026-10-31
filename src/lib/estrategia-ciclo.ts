@@ -496,6 +496,18 @@ export function runSimulation(
       return value;
     });
 
+    // Regra das 75 semanas (recompra à vista): passos 1–6 da especificação, nesta ordem.
+    const lumpCyc = lumpCycles[lumpIdx];
+    if (lumpCyc && lumpPhase === "buy" && m >= lumpCyc.trigger) { lumpCash += portfolioValue(lumpH, prices); lumpH = zeroHoldings(); lumpPhase = "pause"; }
+    if (lumpCyc && lumpPhase === "pause" && m >= lumpCyc.pauseEnd) { buyInto(lumpH, lumpCash, prices, weights); lumpCash = 0; lumpPhase = "buy"; lumpIdx += 1; }
+    if (lumpPhase === "buy") buyInto(lumpH, monthlyContribution, prices, weights);
+    else lumpCash += monthlyContribution;
+    lumpInvested += monthlyContribution;
+    lumpFlows.push({ date: m, amount: -monthlyContribution });
+    const lumpMonthValue = portfolioValue(lumpH, prices) + lumpCash;
+    lumpPeak = Math.max(lumpPeak, lumpMonthValue);
+    if (lumpPeak > 0) lumpMaxDrawdown = Math.min(lumpMaxDrawdown, lumpMonthValue / lumpPeak - 1);
+
     series.push({
       date: m,
       label: fmtDatePt(m),
@@ -505,7 +517,7 @@ export function runSimulation(
       ncValue: portfolioValue(ncH, prices) + ncCash,
       topValue: portfolioValue(topH, prices) + topCash,
       weeks75Value: newValues[0],
-      weeks75LumpValue: newValues[1],
+      weeks75LumpValue: lumpMonthValue,
     });
   }
 
@@ -535,6 +547,13 @@ export function runSimulation(
       xirr: xirr([...s.flows, { date: simEnd, amount: value }]), maxDrawdown: s.maxDrawdown,
     };
   });
+  const lumpValue = portfolioValue(lumpH, lastPrices) + lumpCash;
+  const lumpFinal: ResultadoFinal = {
+    holdings: lumpH, cash: lumpCash, invested: lumpInvested, value: lumpValue, phase: lumpPhase,
+    cagr: cagrApprox(lumpValue, lumpInvested),
+    xirr: xirr([...lumpFlows, { date: months[months.length - 1], amount: lumpValue }]),
+    maxDrawdown: lumpMaxDrawdown,
+  };
 
   const pauseWindows: Array<{ start: string; end: string; cycle: number }> = [];
   const buybackWindows: Array<{ start: string; end: string; cycle: number }> = [];
