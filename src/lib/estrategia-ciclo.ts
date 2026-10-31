@@ -586,7 +586,7 @@ export function runSimulation(
     ncFinal: { holdings: ncH, cash: ncCash, invested: ncInvested, value: ncValue, phase: ncPhase, cagr: cagrApprox(ncValue, ncInvested), xirr: xirr(ncFlows) },
     topFinal: { holdings: topH, cash: topCash, invested: topInvested, value: topValue, phase: topPhase, cagr: cagrApprox(topValue, topInvested), xirr: xirr(topFlows) },
     weeks75Final: newFinals[0],
-    weeks75LumpFinal: newFinals[1],
+    weeks75LumpFinal: lumpFinal,
   };
 }
 
