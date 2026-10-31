@@ -46,7 +46,7 @@ const MODOS: Array<{ id: Modo; label: string; days: number; hint: string }> = [
   },
   {
     id: "weeks75Lump", label: "75 semanas · recompra à vista", days: 525,
-    hint: "Venda 75 semanas após o halving. Acumule aportes em caixa por outras 75 semanas e recompre todo o caixa de uma vez.",
+    hint: "Venda 528 dias após o halving. Acumule aportes em caixa e recompre todo o caixa de uma vez 525 dias antes do halving seguinte.",
   },
 ];
 

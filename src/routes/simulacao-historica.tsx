@@ -299,9 +299,10 @@ function SimulacaoHistoricaPage() {
       </div>
 
       <p className="text-xs text-muted-foreground leading-relaxed">
-        Regra das 75 semanas: venda 525 dias após o halving; acumule os aportes em caixa por mais 525 dias.
-        Depois, recompre em 12 parcelas mensais ou aplique todo o caixa à vista. Essas duas estratégias têm prazos fixos,
-        independentes da duração selecionada acima. Caixa sem rendimento; taxas e impostos não incluídos.
+        Recompra em 12x: venda 525 dias após o halving, pausa de 525 dias e recompra em 12 parcelas mensais.
+        Recompra à vista: venda 528 dias após o halving e compra todo o caixa 525 dias antes do halving seguinte.
+        As operações acontecem no primeiro dia do mês igual ou posterior à data prevista. Essas estratégias não usam a
+        duração selecionada acima. Caixa sem rendimento; taxas e impostos não incluídos.
       </p>
 
       {/* Diferença */}
