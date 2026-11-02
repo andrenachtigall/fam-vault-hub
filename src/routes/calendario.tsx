@@ -42,7 +42,7 @@ const MODOS: Array<{ id: Modo; label: string; days: number; hint: string }> = [
   },
   {
     id: "weeks75", label: "75 semanas · recompra em 12x", days: 525,
-    hint: "Venda 75 semanas após o halving. Acumule aportes em caixa por outras 75 semanas e recompre em 12 parcelas mensais.",
+    hint: "Venda 528 dias após o halving. Acumule aportes em caixa e, a partir de 525 dias antes do halving seguinte, recompre em 12 parcelas mensais.",
   },
   {
     id: "weeks75Lump", label: "75 semanas · recompra à vista", days: 525,
@@ -252,7 +252,7 @@ function CalendarioPage() {
           <p className="text-xs text-muted-foreground mt-1">
             Halvings de 2012, 2016, 2020 e 2024 são datas reais; os seguintes são projeções de +4 anos.
             {typeof modo === "number" ? ` Pausa e recompra de ${modo} meses cada.`
-              : " Venda 75 semanas após o halving; pausa de 75 semanas antes da recompra."}
+              : " Venda 528 dias após o halving; recompra a partir de 525 dias antes do halving seguinte."}
           </p>
 
         </div>

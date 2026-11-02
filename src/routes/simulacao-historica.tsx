@@ -299,8 +299,8 @@ function SimulacaoHistoricaPage() {
       </div>
 
       <p className="text-xs text-muted-foreground leading-relaxed">
-        Recompra em 12x: venda 525 dias após o halving, pausa de 525 dias e recompra em 12 parcelas mensais.
-        Recompra à vista: venda 528 dias após o halving e compra todo o caixa 525 dias antes do halving seguinte.
+        As duas versões vendem 528 dias após o halving e recompram a partir de 525 dias antes do halving seguinte:
+        em 12x o caixa é distribuído em 12 parcelas mensais; à vista, todo o caixa é comprado de uma vez.
         As operações acontecem no primeiro dia do mês igual ou posterior à data prevista. Essas estratégias não usam a
         duração selecionada acima. Caixa sem rendimento; taxas e impostos não incluídos.
       </p>

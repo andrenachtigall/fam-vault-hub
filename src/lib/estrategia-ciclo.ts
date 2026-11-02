@@ -106,23 +106,24 @@ export function buildPeakCycles(pauseDays = 365, buybackDays = 365): Ciclo[] {
   });
 }
 
-// Recompra à vista: venda em halving + 528 dias; recompra em próximo halving − 525 dias.
+// Regra das 75 semanas: venda em halving + 528 dias; recompra a partir de próximo halving − 525 dias.
+// À vista compra todo o caixa nessa data; em 12x distribui o caixa em 12 parcelas mensais.
 export function buildLump75Cycles(): Ciclo[] {
-  const halvings = projectHalvings(9);
-  return halvings.slice(0, -1).map((halving, i) => {
-    const pauseEnd = addDays(halvings[i + 1], -525);
-    return { n: i + 1, halving, trigger: addDays(halving, 528), pauseEnd, buybackEnd: pauseEnd, buybackMode: "lump" };
-  });
+  return build75WeekCycles("lump");
 }
 
 export function build75WeekCycles(mode: "installments" | "lump" = "installments"): Ciclo[] {
-  if (mode === "lump") return buildLump75Cycles();
-  return projectHalvings(9).map((halving, i) => {
-    const trigger = addDays(halving, 75 * 7);
-    const pauseEnd = addDays(trigger, 75 * 7);
-    const end = new Date(pauseEnd + "T00:00:00Z");
-    end.setUTCFullYear(end.getUTCFullYear() + 1);
-    return { n: i + 1, halving, trigger, pauseEnd, buybackEnd: end.toISOString().slice(0, 10), buybackMode: mode };
+  const halvings = projectHalvings(9);
+  return halvings.slice(0, -1).map((halving, i) => {
+    const trigger = addDays(halving, 528);
+    const pauseEnd = addDays(halvings[i + 1], -525);
+    let buybackEnd = pauseEnd;
+    if (mode === "installments") {
+      const end = new Date(pauseEnd + "T00:00:00Z");
+      end.setUTCFullYear(end.getUTCFullYear() + 1);
+      buybackEnd = end.toISOString().slice(0, 10);
+    }
+    return { n: i + 1, halving, trigger, pauseEnd, buybackEnd, buybackMode: mode };
   });
 }
 
@@ -396,7 +397,9 @@ export function runSimulation(
     if (active && simStart < active.pauseEnd) {
       s.holdings = zeroHoldings(); s.cash = initialValue; s.phase = "pause";
     } else if (active && active.buybackMode === "installments") {
+      // First installment runs on the first day of the month on or after pauseEnd.
       const start = new Date(active.pauseEnd + "T00:00:00Z");
+      if (start.getUTCDate() !== 1) start.setUTCMonth(start.getUTCMonth() + 1, 1);
       const current = new Date(simStart + "T00:00:00Z");
       const elapsed = (current.getUTCFullYear() - start.getUTCFullYear()) * 12 + current.getUTCMonth() - start.getUTCMonth();
       s.holdings = zeroHoldings(); s.cash = initialValue; s.phase = "buyback";
@@ -404,12 +407,13 @@ export function runSimulation(
     }
   }
 
+  // Events run on the first simulated month on or after their date, at that month's prices.
   function advanceStrategy(s: typeof newStrategies[number], date: string) {
+    const monthPrices = pricesAt(toTime(date));
     while (s.events[s.eventIndex] && s.events[s.eventIndex].date <= date) {
       const event = s.events[s.eventIndex];
-      const eventPrices = pricesAt(toTime(event.date));
       if (event.kind === "sell") {
-        s.cash += portfolioValue(s.holdings, eventPrices); s.holdings = zeroHoldings(); s.phase = "pause";
+        s.cash += portfolioValue(s.holdings, monthPrices); s.holdings = zeroHoldings(); s.phase = "pause";
       } else {
         s.phase = "buyback"; s.installment = s.cash / 12; s.remaining = 12;
       }
