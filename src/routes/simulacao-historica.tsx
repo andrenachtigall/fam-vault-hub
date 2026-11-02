@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
+import { Checkbox } from "@/components/ui/checkbox";
 import { fmtBRL } from "@/lib/format";
 import { retiradaMensal } from "@/lib/retirada";
 import {
@@ -79,6 +80,27 @@ const PHASE_LABEL: Record<Fase, string> = {
   sell: "venda",
 };
 
+type EstrategiaKey = "simple" | "cyclo" | "nc" | "top" | "weeks75" | "weeks75Lump";
+type Estrategia = {
+  key: EstrategiaKey;
+  title: string;
+  short: string;
+  desc: string;
+  color: string;
+  dataKey: string;
+  resultKey: "simpleFinal" | "cycloFinal" | "ncFinal" | "topFinal" | "weeks75Final" | "weeks75LumpFinal";
+  dash?: string;
+};
+
+const STRATEGIES: Estrategia[] = [
+  { key: "simple", title: "DCA simples", short: "DCA simples", desc: "Compra todo mês e nunca vende.", color: C.simple, dataKey: "simpleValue", resultKey: "simpleFinal" },
+  { key: "cyclo", title: "Ciclo de halving", short: "Ciclo de halving", desc: "Vende após o halving, guarda os aportes em caixa durante a pausa e depois recompra.", color: C.cyclo, dataKey: "cycloValue", resultKey: "cycloFinal" },
+  { key: "nc", title: "Ciclo sem caixa", short: "Ciclo sem caixa", desc: "Igual ao ciclo de halving, mas não aporta nada durante a pausa.", color: C.nc, dataKey: "ncValue", resultKey: "ncFinal", dash: "4 3" },
+  { key: "top", title: "Vende no topo histórico", short: "Vende no topo", desc: "Vende nos topos já conhecidos. Só serve de referência — impossível na vida real.", color: C.top, dataKey: "topValue", resultKey: "topFinal", dash: "2 3" },
+  { key: "weeks75", title: "75 semanas · recompra em 12x", short: "75 semanas · 12x", desc: "Vende 528 dias após o halving e recompra em 12 parcelas mensais a partir de 525 dias antes do próximo.", color: C.weeks75, dataKey: "weeks75Value", resultKey: "weeks75Final" },
+  { key: "weeks75Lump", title: "75 semanas · recompra à vista", short: "75 semanas · à vista", desc: "Vende 528 dias após o halving e recompra tudo de uma vez 525 dias antes do próximo.", color: C.weeks75Lump, dataKey: "weeks75LumpValue", resultKey: "weeks75LumpFinal", dash: "6 3" },
+];
+
 function SimulacaoHistoricaPage() {
   const [contribution, setContribution] = useState(10);
   const [simStartRaw, setSimStartRaw] = useState("01/2015");
@@ -103,6 +125,14 @@ function SimulacaoHistoricaPage() {
     () => runSimulation(contribution, simStart, simEnd, initialValue, cycles, peakCycles, weights),
     [contribution, simStart, simEnd, initialValue, cycles, peakCycles, weights],
   );
+
+  const [visiveis, setVisiveis] = useState<EstrategiaKey[]>(STRATEGIES.map((s) => s.key));
+  const toggleEstrategia = (k: EstrategiaKey) =>
+    setVisiveis((v) => (v.includes(k) ? v.filter((x) => x !== k) : [...v, k]));
+  const shown = STRATEGIES.filter((s) => visiveis.includes(s.key));
+  const ranked = shown
+    .map((s) => ({ s, data: result[s.resultKey] }))
+    .sort((a, b) => b.data.value - a.data.value);
 
   const fmtMoney = (v: number) => (moeda === "BRL" ? fmtBRL(v) : fmtUSD(v / LAST_FX_RATE));
   const conv = (v: number) => (moeda === "BRL" ? v : v / LAST_FX_RATE);
@@ -259,45 +289,102 @@ function SimulacaoHistoricaPage() {
         </div>
       </div>
 
-      {/* Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-        <ResultCard title="DCA simples" subtitle="Compra todo mês, nunca vende" color={C.simple} data={result.simpleFinal} fmtMoney={fmtMoney} />
-        <ResultCard
-          title="Ciclo de halving"
-          subtitle={`Hoje: ${PHASE_LABEL[result.cycloFinal.phase ?? "buy"]}`}
-          color={C.cyclo}
-          data={result.cycloFinal}
-          fmtMoney={fmtMoney}
-        />
-        <ResultCard
-          title="Ciclo sem caixa"
-          subtitle="Na pausa não aporta nada"
-          color={C.nc}
-          data={result.ncFinal}
-          fmtMoney={fmtMoney}
-        />
-        <ResultCard
-          title="Vende no topo histórico"
-          subtitle="Retrospectivo (impossível na vida real)"
-          color={C.top}
-          data={result.topFinal}
-          fmtMoney={fmtMoney}
-        />
-        <ResultCard
-          title="Regra das 75 semanas (recompra em 12x)"
-          subtitle={`Fim do período: ${PHASE_LABEL[result.weeks75Final.phase ?? "buy"]}`}
-          color={C.weeks75}
-          data={result.weeks75Final}
-          fmtMoney={fmtMoney}
-        />
-        <ResultCard
-          title="Regra das 75 semanas (recompra à vista)"
-          subtitle={`Fim do período: ${PHASE_LABEL[result.weeks75LumpFinal.phase ?? "buy"]}`}
-          color={C.weeks75Lump}
-          data={result.weeks75LumpFinal}
-          fmtMoney={fmtMoney}
-        />
+      {/* Seleção de estratégias */}
+      <div className="bg-card border border-border rounded-xl p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-semibold">Quais estratégias mostrar?</h2>
+            <p className="text-xs text-muted-foreground">Marque as que você quer comparar nos cartões, na tabela e no gráfico.</p>
+          </div>
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" onClick={() => setVisiveis(STRATEGIES.map((s) => s.key))}>
+              Mostrar todas
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => setVisiveis([])}>
+              Limpar
+            </Button>
+          </div>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2">
+          {STRATEGIES.map((s) => {
+            const on = visiveis.includes(s.key);
+            return (
+              <label
+                key={s.key}
+                className={`flex items-center gap-3 rounded-lg border px-3 py-2.5 cursor-pointer transition-colors ${
+                  on ? "border-primary/40 bg-primary/5" : "border-border opacity-60 hover:opacity-100"
+                }`}
+              >
+                <Checkbox checked={on} onCheckedChange={() => toggleEstrategia(s.key)} aria-label={s.title} />
+                <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: s.color }} />
+                <span className="text-sm">{s.short}</span>
+              </label>
+            );
+          })}
+        </div>
       </div>
+
+      {shown.length === 0 ? (
+        <div className="bg-card border border-dashed border-border rounded-xl p-8 text-center text-sm text-muted-foreground">
+          Nenhuma estratégia marcada. Marque pelo menos uma acima para ver os resultados.
+        </div>
+      ) : (
+        <>
+          {/* Resumo comparativo */}
+          <div className="bg-card border border-border rounded-xl overflow-hidden">
+            <div className="p-5 border-b border-border">
+              <h2 className="font-semibold text-lg">Resumo — do maior para o menor valor final</h2>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="bg-card-alt">
+                  <tr className="text-left text-xs uppercase tracking-wide text-muted-foreground">
+                    <th className="px-5 py-3 font-medium">Estratégia</th>
+                    <th className="px-3 py-3 font-medium text-right">Valor final</th>
+                    <th className="px-3 py-3 font-medium text-right">Retirada/mês (0,3%)</th>
+                    <th className="px-3 py-3 font-medium text-right">Você aportou</th>
+                    <th className="px-5 py-3 font-medium text-right">Rentab. ao ano</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {ranked.map(({ s, data }, i) => (
+                    <tr key={s.key}>
+                      <td className="px-5 py-3">
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono text-xs text-muted-foreground w-5">{i + 1}º</span>
+                          <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: s.color }} />
+                          <span>{s.short}</span>
+                        </div>
+                      </td>
+                      <td className="px-3 py-3 font-mono text-right font-semibold">{fmtMoney(data.value)}</td>
+                      <td className="px-3 py-3 font-mono text-right text-primary font-semibold">
+                        {fmtMoney(retiradaMensal(data.value))}
+                      </td>
+                      <td className="px-3 py-3 font-mono text-right text-muted-foreground">{fmtMoney(data.invested)}</td>
+                      <td className="px-5 py-3 font-mono text-right">
+                        {data.xirr !== null ? `${(data.xirr * 100).toFixed(1)}%` : "n/d"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            {shown.map((s) => (
+              <ResultCard
+                key={s.key}
+                rank={ranked.findIndex((r) => r.s.key === s.key) + 1}
+                strategy={s}
+                data={result[s.resultKey]}
+                fmtMoney={fmtMoney}
+              />
+            ))}
+          </div>
+        </>
+      )}
 
       <p className="text-xs text-muted-foreground leading-relaxed">
         As duas versões vendem 528 dias após o halving e recompram a partir de 525 dias antes do halving seguinte:
@@ -376,12 +463,18 @@ function SimulacaoHistoricaPage() {
                   strokeOpacity={0}
                 />
               ))}
-              <Area type="monotone" dataKey="simpleValue" name="DCA simples" stroke={C.simple} fill="url(#g-simple)" strokeWidth={2} />
-              <Area type="monotone" dataKey="cycloValue" name="Ciclo de halving" stroke={C.cyclo} fill="url(#g-cyclo)" strokeWidth={2} />
-              <Area type="monotone" dataKey="ncValue" name="Ciclo sem caixa" stroke={C.nc} fill="url(#g-nc)" strokeWidth={1.5} strokeDasharray="4 3" />
-              <Area type="monotone" dataKey="topValue" name="Vende no topo" stroke={C.top} fill="url(#g-top)" strokeWidth={1.5} strokeDasharray="2 3" />
-              <Area type="monotone" dataKey="weeks75Value" name="75 semanas · 12x" stroke={C.weeks75} fill="url(#g-weeks75)" strokeWidth={2} />
-              <Area type="monotone" dataKey="weeks75LumpValue" name="75 semanas · à vista" stroke={C.weeks75Lump} fill="url(#g-weeks75Lump)" strokeWidth={2} strokeDasharray="6 3" />
+              {shown.map((s) => (
+                <Area
+                  key={s.key}
+                  type="monotone"
+                  dataKey={s.dataKey}
+                  name={s.short}
+                  stroke={s.color}
+                  fill={`url(#g-${s.key})`}
+                  strokeWidth={2}
+                  strokeDasharray={s.dash}
+                />
+              ))}
             </AreaChart>
           </ResponsiveContainer>
         </div>
@@ -430,58 +523,85 @@ function holdingsLabel(h: Holdings) {
   return parts.length ? parts.join(" · ") : "sem posição";
 }
 
+function Row({ label, children, hint }: { label: string; children: React.ReactNode; hint?: string }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3 py-1.5">
+      <dt className="text-muted-foreground">
+        {label}
+        {hint && <span className="block text-[11px] opacity-70">{hint}</span>}
+      </dt>
+      <dd className="font-mono text-foreground text-right">{children}</dd>
+    </div>
+  );
+}
+
 function ResultCard({
-  title,
-  subtitle,
-  color,
+  rank,
+  strategy,
   data,
   fmtMoney,
 }: {
-  title: string;
-  subtitle: string;
-  color: string;
+  rank: number;
+  strategy: Estrategia;
   data: ResultadoFinal;
   fmtMoney: (v: number) => string;
 }) {
-  const pct = data.invested > 0 ? ((data.value - data.invested) / data.invested) * 100 : 0;
+  const ganho = data.value - data.invested;
+  const pct = data.invested > 0 ? (ganho / data.invested) * 100 : 0;
   return (
-    <div className="bg-card border border-border rounded-xl p-5">
-      <div className="text-xs font-bold uppercase tracking-wide" style={{ color }}>
-        {title}
-      </div>
-      <div className="text-xs text-muted-foreground mb-3">{subtitle}</div>
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <div className="font-mono text-xl font-bold">{fmtMoney(data.value)}</div>
-          <div className={`text-xs mt-1 ${pct >= 0 ? "text-success" : "text-destructive"}`}>
-            {pct >= 0 ? "+" : ""}
-            {pct.toFixed(1)}% sobre {fmtMoney(data.invested)}
+    <div className="bg-card border border-border rounded-xl overflow-hidden flex flex-col">
+      <div className="h-1" style={{ backgroundColor: strategy.color }} />
+      <div className="p-5 flex flex-col gap-4 flex-1">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h3 className="font-semibold leading-tight" style={{ color: strategy.color }}>
+              {strategy.title}
+            </h3>
+            <p className="text-xs text-muted-foreground mt-1 leading-relaxed">{strategy.desc}</p>
           </div>
-        </div>
-        <div className="text-right rounded-lg border border-border bg-card-alt px-3 py-2">
-          <div className="text-[10px] uppercase tracking-wide text-muted-foreground">Retirada 0,3%/mês</div>
-          <div className="font-mono text-sm font-bold text-primary">{fmtMoney(retiradaMensal(data.value))}</div>
-        </div>
-      </div>
-      <div className="text-xs text-muted-foreground mt-3 space-y-1">
-        <div>
-          CAGR aprox.: <span className="font-mono text-foreground">{(data.cagr * 100).toFixed(1)}% a.a.</span>
-        </div>
-        <div>
-          XIRR:{" "}
-          <span className="font-mono text-foreground">
-            {data.xirr !== null ? `${(data.xirr * 100).toFixed(1)}% a.a.` : "n/d"}
+          <span className="shrink-0 text-xs font-mono px-2 py-0.5 rounded-full border border-border text-muted-foreground">
+            {rank}º
           </span>
         </div>
-        <div className="break-words">
-          {holdingsLabel(data.holdings)}
-          {data.cash > 0.01 ? ` · ${fmtMoney(data.cash)} em caixa` : ""}
+
+        <div>
+          <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Valor final</div>
+          <div className="font-mono text-2xl font-bold">{fmtMoney(data.value)}</div>
         </div>
-        {data.maxDrawdown !== undefined && (
+
+        <div className="rounded-lg border border-primary/30 bg-primary/10 px-4 py-3 flex items-center justify-between gap-3">
           <div>
-            Drawdown máx. mensal: <span className="font-mono text-destructive">{(data.maxDrawdown * 100).toFixed(1)}%</span>
+            <div className="text-sm font-semibold">Retirada mensal</div>
+            <div className="text-[11px] text-muted-foreground">0,3% do valor final por mês</div>
           </div>
-        )}
+          <div className="font-mono text-lg font-bold text-primary">{fmtMoney(retiradaMensal(data.value))}</div>
+        </div>
+
+        <dl className="text-sm divide-y divide-border">
+          <Row label="Você aportou">{fmtMoney(data.invested)}</Row>
+          <Row label="Ganho">
+            <span className={ganho >= 0 ? "text-success" : "text-destructive"}>
+              {ganho >= 0 ? "+" : "−"}
+              {fmtMoney(Math.abs(ganho))} ({pct >= 0 ? "+" : ""}
+              {pct.toFixed(0)}%)
+            </span>
+          </Row>
+          <Row label="Rentabilidade ao ano" hint="considera quando cada aporte entrou">
+            {data.xirr !== null ? `${(data.xirr * 100).toFixed(1)}%` : "n/d"}
+          </Row>
+          {data.phase && <Row label="No fim do período">{PHASE_LABEL[data.phase]}</Row>}
+          <Row label="Você termina com">
+            <span className="break-words">
+              {holdingsLabel(data.holdings)}
+              {data.cash > 0.01 ? ` + ${fmtMoney(data.cash)} em caixa` : ""}
+            </span>
+          </Row>
+          {data.maxDrawdown !== undefined && (
+            <Row label="Maior queda em um mês">
+              <span className="text-destructive">{(data.maxDrawdown * 100).toFixed(1)}%</span>
+            </Row>
+          )}
+        </dl>
       </div>
     </div>
   );
