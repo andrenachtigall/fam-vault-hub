@@ -397,7 +397,9 @@ export function runSimulation(
     if (active && simStart < active.pauseEnd) {
       s.holdings = zeroHoldings(); s.cash = initialValue; s.phase = "pause";
     } else if (active && active.buybackMode === "installments") {
+      // First installment runs on the first day of the month on or after pauseEnd.
       const start = new Date(active.pauseEnd + "T00:00:00Z");
+      if (start.getUTCDate() !== 1) start.setUTCMonth(start.getUTCMonth() + 1, 1);
       const current = new Date(simStart + "T00:00:00Z");
       const elapsed = (current.getUTCFullYear() - start.getUTCFullYear()) * 12 + current.getUTCMonth() - start.getUTCMonth();
       s.holdings = zeroHoldings(); s.cash = initialValue; s.phase = "buyback";
@@ -405,12 +407,13 @@ export function runSimulation(
     }
   }
 
+  // Events run on the first simulated month on or after their date, at that month's prices.
   function advanceStrategy(s: typeof newStrategies[number], date: string) {
+    const monthPrices = pricesAt(toTime(date));
     while (s.events[s.eventIndex] && s.events[s.eventIndex].date <= date) {
       const event = s.events[s.eventIndex];
-      const eventPrices = pricesAt(toTime(event.date));
       if (event.kind === "sell") {
-        s.cash += portfolioValue(s.holdings, eventPrices); s.holdings = zeroHoldings(); s.phase = "pause";
+        s.cash += portfolioValue(s.holdings, monthPrices); s.holdings = zeroHoldings(); s.phase = "pause";
       } else {
         s.phase = "buyback"; s.installment = s.cash / 12; s.remaining = 12;
       }
