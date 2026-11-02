@@ -106,23 +106,24 @@ export function buildPeakCycles(pauseDays = 365, buybackDays = 365): Ciclo[] {
   });
 }
 
-// Recompra à vista: venda em halving + 528 dias; recompra em próximo halving − 525 dias.
+// Regra das 75 semanas: venda em halving + 528 dias; recompra a partir de próximo halving − 525 dias.
+// À vista compra todo o caixa nessa data; em 12x distribui o caixa em 12 parcelas mensais.
 export function buildLump75Cycles(): Ciclo[] {
-  const halvings = projectHalvings(9);
-  return halvings.slice(0, -1).map((halving, i) => {
-    const pauseEnd = addDays(halvings[i + 1], -525);
-    return { n: i + 1, halving, trigger: addDays(halving, 528), pauseEnd, buybackEnd: pauseEnd, buybackMode: "lump" };
-  });
+  return build75WeekCycles("lump");
 }
 
 export function build75WeekCycles(mode: "installments" | "lump" = "installments"): Ciclo[] {
-  if (mode === "lump") return buildLump75Cycles();
-  return projectHalvings(9).map((halving, i) => {
-    const trigger = addDays(halving, 75 * 7);
-    const pauseEnd = addDays(trigger, 75 * 7);
-    const end = new Date(pauseEnd + "T00:00:00Z");
-    end.setUTCFullYear(end.getUTCFullYear() + 1);
-    return { n: i + 1, halving, trigger, pauseEnd, buybackEnd: end.toISOString().slice(0, 10), buybackMode: mode };
+  const halvings = projectHalvings(9);
+  return halvings.slice(0, -1).map((halving, i) => {
+    const trigger = addDays(halving, 528);
+    const pauseEnd = addDays(halvings[i + 1], -525);
+    let buybackEnd = pauseEnd;
+    if (mode === "installments") {
+      const end = new Date(pauseEnd + "T00:00:00Z");
+      end.setUTCFullYear(end.getUTCFullYear() + 1);
+      buybackEnd = end.toISOString().slice(0, 10);
+    }
+    return { n: i + 1, halving, trigger, pauseEnd, buybackEnd, buybackMode: mode };
   });
 }
 
