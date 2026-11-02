@@ -5,23 +5,37 @@ const weights = { BTC: 1, ETH: 0, SOL: 0 };
 const simulate = (start, end, initial = 0, monthly = 10) => runSimulation(monthly, start, end, initial, buildCycles(), buildPeakCycles(), weights);
 
 describe("Regra das 75 semanas · recompra em 12x", () => {
-  test("vende 525 dias após o halving de 2024", () => {
-    const c = build75WeekCycles()[3];
-    expect((toTime(c.trigger) - toTime("2024-04-19")) / 86400000).toBe(525);
-    expect(c.trigger).toBe("2025-09-26");
+  test("venda = halving + 528 dias; recompra começa no próximo halving − 525 dias", () => {
+    const dates = build75WeekCycles().slice(0, 4).map((c) => [c.trigger, c.pauseEnd, c.buybackEnd]);
+    expect(dates).toEqual([
+      ["2014-05-10", "2015-01-31", "2016-01-31"],
+      ["2017-12-19", "2018-12-03", "2019-12-03"],
+      ["2021-10-21", "2022-11-11", "2023-11-11"],
+      ["2025-09-29", "2026-11-11", "2027-11-11"],
+    ]);
   });
-  test("pausa por 525 dias após a venda", () => {
-    const c = build75WeekCycles()[3];
-    expect((toTime(c.pauseEnd) - toTime(c.trigger)) / 86400000).toBe(525);
-    expect(c.pauseEnd).toBe("2027-03-05");
-    expect(c.buybackEnd).toBe("2028-03-05");
+  test("usa as mesmas datas de venda e recompra da estratégia à vista", () => {
+    const a = build75WeekCycles().map((c) => [c.trigger, c.pauseEnd]);
+    const b = build75WeekCycles("lump").map((c) => [c.trigger, c.pauseEnd]);
+    expect(a).toEqual(b);
   });
-  test("distribui caixa em 12 parcelas mensais", () => {
-    const r = simulate("2023-01-01", "2023-04-01", 1200, 0);
-    expect(r.weeks75Final.cash).toBeCloseTo(1100);
-    const end = simulate("2023-01-01", "2024-03-01", 1200, 0);
-    expect(end.weeks75Final.cash).toBe(0);
-    expect(end.weeks75Final.phase).toBe("buy");
+  test("vende e começa a recompra no primeiro dia do mês seguinte à data prevista", () => {
+    const r = simulate("2016-07-01", "2026-07-01");
+    const row = (d) => r.series.find((s) => s.date === d);
+    // Venda prevista em 21/10/2021 executa em 01/11/2021 — mesmo valor da estratégia à vista.
+    expect(row("2021-11-01").weeks75Value).toBeCloseTo(row("2021-11-01").weeks75LumpValue, 6);
+    expect(row("2021-10-01").weeks75Value).toBeGreaterThan(0);
+  });
+  test("distribui caixa em 12 parcelas mensais a partir do mês da recompra", () => {
+    // Início em 01/2022 (pausa): caixa de R$ 1.200 sem aportes.
+    const before = simulate("2022-01-01", "2022-11-01", 1200, 0);
+    expect(before.weeks75Final.phase).toBe("pause");
+    expect(before.weeks75Final.cash).toBeCloseTo(1200, 6);
+    const first = simulate("2022-01-01", "2022-12-01", 1200, 0);
+    expect(first.weeks75Final.cash).toBeCloseTo(1100, 6);
+    const done = simulate("2022-01-01", "2023-11-01", 1200, 0);
+    expect(done.weeks75Final.cash).toBe(0);
+    expect(done.weeks75Final.phase).toBe("buy");
   });
 });
 
