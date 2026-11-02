@@ -19,12 +19,11 @@ describe("Regra das 75 semanas · recompra em 12x", () => {
     const b = build75WeekCycles("lump").map((c) => [c.trigger, c.pauseEnd]);
     expect(a).toEqual(b);
   });
-  test("vende e começa a recompra no primeiro dia do mês seguinte à data prevista", () => {
-    const r = simulate("2016-07-01", "2026-07-01");
-    const row = (d) => r.series.find((s) => s.date === d);
-    // Venda prevista em 21/10/2021 executa em 01/11/2021 — mesmo valor da estratégia à vista.
-    expect(row("2021-11-01").weeks75Value).toBeCloseTo(row("2021-11-01").weeks75LumpValue, 6);
-    expect(row("2021-10-01").weeks75Value).toBeGreaterThan(0);
+  test("vetor de teste: R$ 10/mês de 07/2016 a 07/2026 termina em R$ 186.106", () => {
+    const f = simulate("2016-07-01", "2026-07-01").weeks75Final;
+    expect(Math.round(f.value)).toBe(186106);
+    expect(f.invested).toBe(1210);
+    expect(f.phase).toBe("pause");
   });
   test("distribui caixa em 12 parcelas mensais a partir do mês da recompra", () => {
     // Início em 01/2022 (pausa): caixa de R$ 1.200 sem aportes.
