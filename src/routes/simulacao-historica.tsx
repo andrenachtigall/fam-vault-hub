@@ -523,14 +523,14 @@ function holdingsLabel(h: Holdings) {
   return parts.length ? parts.join(" · ") : "sem posição";
 }
 
-function Row({ label, children, hint }: { label: string; children: React.ReactNode; hint?: string }) {
+function Row({ label, children, hint, stack }: { label: string; children: React.ReactNode; hint?: string; stack?: boolean }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 py-1.5">
+    <div className={stack ? "py-1.5 space-y-0.5" : "flex items-baseline justify-between gap-3 py-1.5"}>
       <dt className="text-muted-foreground">
         {label}
         {hint && <span className="block text-[11px] opacity-70">{hint}</span>}
       </dt>
-      <dd className="font-mono text-foreground text-right">{children}</dd>
+      <dd className={`font-mono text-foreground ${stack ? "" : "text-right"}`}>{children}</dd>
     </div>
   );
 }
@@ -590,7 +590,7 @@ function ResultCard({
             {data.xirr !== null ? `${(data.xirr * 100).toFixed(1)}%` : "n/d"}
           </Row>
           {data.phase && <Row label="No fim do período">{PHASE_LABEL[data.phase]}</Row>}
-          <Row label="Você termina com">
+          <Row label="Você termina com" stack>
             <span className="break-words">
               {holdingsLabel(data.holdings)}
               {data.cash > 0.01 ? ` + ${fmtMoney(data.cash)} em caixa` : ""}
