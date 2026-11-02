@@ -592,8 +592,12 @@ function ResultCard({
           {data.phase && <Row label="No fim do período">{PHASE_LABEL[data.phase]}</Row>}
           <Row label="Você termina com" stack>
             <span className="break-words">
-              {holdingsLabel(data.holdings)}
-              {data.cash > 0.01 ? ` + ${fmtMoney(data.cash)} em caixa` : ""}
+              {[
+                ASSETS.some((a) => data.holdings[a] > 0) ? holdingsLabel(data.holdings) : "",
+                data.cash > 0.01 ? `${fmtMoney(data.cash)} em caixa` : "",
+              ]
+                .filter(Boolean)
+                .join(" + ") || "sem posição"}
             </span>
           </Row>
           {data.maxDrawdown !== undefined && (
