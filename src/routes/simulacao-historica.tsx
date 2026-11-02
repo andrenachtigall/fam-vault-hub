@@ -17,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import { fmtBRL } from "@/lib/format";
+import { retiradaMensal } from "@/lib/retirada";
 import {
   buildCycles,
   buildPeakCycles,
@@ -449,10 +450,18 @@ function ResultCard({
         {title}
       </div>
       <div className="text-xs text-muted-foreground mb-3">{subtitle}</div>
-      <div className="font-mono text-xl font-bold">{fmtMoney(data.value)}</div>
-      <div className={`text-xs mt-1 ${pct >= 0 ? "text-success" : "text-destructive"}`}>
-        {pct >= 0 ? "+" : ""}
-        {pct.toFixed(1)}% sobre {fmtMoney(data.invested)}
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <div className="font-mono text-xl font-bold">{fmtMoney(data.value)}</div>
+          <div className={`text-xs mt-1 ${pct >= 0 ? "text-success" : "text-destructive"}`}>
+            {pct >= 0 ? "+" : ""}
+            {pct.toFixed(1)}% sobre {fmtMoney(data.invested)}
+          </div>
+        </div>
+        <div className="text-right rounded-lg border border-border bg-card-alt px-3 py-2">
+          <div className="text-[10px] uppercase tracking-wide text-muted-foreground">Retirada 0,3%/mês</div>
+          <div className="font-mono text-sm font-bold text-primary">{fmtMoney(retiradaMensal(data.value))}</div>
+        </div>
       </div>
       <div className="text-xs text-muted-foreground mt-3 space-y-1">
         <div>
