@@ -92,6 +92,8 @@ type Estrategia = {
   dash?: string;
 };
 
+const ANOS_DISPONIVEIS = Array.from({ length: 2026 - 2009 + 1 }, (_, i) => 2009 + i);
+
 const STRATEGIES: Estrategia[] = [
   { key: "simple", title: "DCA simples", short: "DCA simples", desc: "Compra todo mês e nunca vende.", color: C.simple, dataKey: "simpleValue", resultKey: "simpleFinal" },
   { key: "cyclo", title: "Ciclo de halving", short: "Ciclo de halving", desc: "Vende após o halving, guarda os aportes em caixa durante a pausa e depois recompra.", color: C.cyclo, dataKey: "cycloValue", resultKey: "cycloFinal" },
@@ -263,14 +265,38 @@ function SimulacaoHistoricaPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="space-y-2">
             <Label className="text-sm font-semibold">Início</Label>
+            <div className="flex gap-2">
             <Input value={simStartRaw} onChange={makeMonthHandler(setSimStartRaw)} placeholder="MM/AAAA" maxLength={7} className="font-mono" />
+            <select
+              aria-label="Escolher ano"
+              value={simStartRaw.slice(3)}
+              onChange={(e) => setSimStartRaw(`01/${e.target.value}`)}
+              className="h-9 rounded-md border border-input bg-background px-2 font-mono text-sm"
+            >
+              {ANOS_DISPONIVEIS.map((a) => (
+                <option key={a} value={String(a)}>{a}</option>
+              ))}
+            </select>
+            </div>
           </div>
           <div className="space-y-2">
             <Label className="text-sm font-semibold">Fim</Label>
+            <div className="flex gap-2">
             <Input value={simEndRaw} onChange={makeMonthHandler(setSimEndRaw)} placeholder="MM/AAAA" maxLength={7} className="font-mono" />
+            <select
+              aria-label="Escolher ano"
+              value={simEndRaw.slice(3)}
+              onChange={(e) => setSimEndRaw(e.target.value === "2026" ? "07/2026" : `12/${e.target.value}`)}
+              className="h-9 rounded-md border border-input bg-background px-2 font-mono text-sm"
+            >
+              {ANOS_DISPONIVEIS.map((a) => (
+                <option key={a} value={String(a)}>{a}</option>
+              ))}
+            </select>
+            </div>
           </div>
         </div>
-        <div className="text-xs text-muted-foreground">Dados disponíveis: 01/2009 — 07/2026</div>
+        <div className="text-xs text-muted-foreground">Dados disponíveis: 01/2009 — 07/2026. Escolha o ano na lista ao lado ou digite o mês.</div>
 
         {/* Valor inicial */}
         <div className="space-y-2">
