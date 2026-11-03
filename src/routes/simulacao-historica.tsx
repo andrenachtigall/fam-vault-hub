@@ -18,7 +18,7 @@ import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import { Checkbox } from "@/components/ui/checkbox";
 import { fmtBRL } from "@/lib/format";
-import { retiradaMensal, retiradaSustentavel } from "@/lib/retirada";
+import { retiradaMensal, retiradaSustentavel, retiradaMeiaRentab } from "@/lib/retirada";
 import {
   buildCycles,
   buildPeakCycles,
@@ -343,6 +343,7 @@ function SimulacaoHistoricaPage() {
                     <th className="px-3 py-3 font-medium text-right">Valor final</th>
                     <th className="px-3 py-3 font-medium text-right">Retirada/mês (0,3%)</th>
                     <th className="px-3 py-3 font-medium text-right">Retirada sem reduzir</th>
+                    <th className="px-3 py-3 font-medium text-right">Com metade da rentab.</th>
                     <th className="px-3 py-3 font-medium text-right">Você aportou</th>
                     <th className="px-5 py-3 font-medium text-right">Rentab. ao ano</th>
                   </tr>
@@ -363,6 +364,9 @@ function SimulacaoHistoricaPage() {
                       </td>
                       <td className="px-3 py-3 font-mono text-right font-semibold">
                         {fmtMoney(retiradaSustentavel(data.value, data.xirr))}
+                      </td>
+                      <td className="px-3 py-3 font-mono text-right">
+                        {fmtMoney(retiradaMeiaRentab(data.value, data.xirr))}
                       </td>
                       <td className="px-3 py-3 font-mono text-right text-muted-foreground">{fmtMoney(data.invested)}</td>
                       <td className="px-5 py-3 font-mono text-right">
@@ -589,6 +593,16 @@ function ResultCard({
             </div>
           </div>
           <div className="font-mono text-lg font-bold">{fmtMoney(retiradaSustentavel(data.value, data.xirr))}</div>
+        </div>
+
+        <div className="rounded-lg border border-border bg-card-alt px-4 py-3 flex items-center justify-between gap-3">
+          <div>
+            <div className="text-sm font-semibold">Retirada com metade da rentabilidade</div>
+            <div className="text-[11px] text-muted-foreground">
+              Usa {data.xirr !== null ? `${((data.xirr / 2) * 100).toFixed(1)}%` : "n/d"} a.a., com margem de segurança
+            </div>
+          </div>
+          <div className="font-mono text-lg font-bold">{fmtMoney(retiradaMeiaRentab(data.value, data.xirr))}</div>
         </div>
 
         <dl className="text-sm divide-y divide-border">
