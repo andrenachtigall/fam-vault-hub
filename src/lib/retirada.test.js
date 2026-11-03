@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { TAXA_RETIRADA_MENSAL, retiradaMensal } from "./retirada";
+import { TAXA_RETIRADA_MENSAL, retiradaMensal, retiradaSustentavel } from "./retirada";
 
 describe("Retirada mensal", () => {
   test("é 0,3% do patrimônio", () => {
@@ -11,7 +11,6 @@ describe("Retirada mensal", () => {
   });
 });
 
-import { retiradaSustentavel } from "./retirada";
 describe("Retirada que mantém o patrimônio", () => {
   test("12,68% a.a. equivale a ~1% ao mês", () => {
     expect(retiradaSustentavel(100000, 0.126825)).toBeCloseTo(1000, 0);
