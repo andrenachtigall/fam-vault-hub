@@ -14,3 +14,7 @@ export const retiradaSustentavel = (patrimonio: number, rentabAnual: number | nu
   rentabAnual === null || rentabAnual <= 0
     ? 0
     : Math.max(0, patrimonio) * taxaMensalEquivalente(rentabAnual);
+
+/** Retirada mensal usando metade da rentabilidade anual (margem de segurança). */
+export const retiradaMeiaRentab = (patrimonio: number, rentabAnual: number | null) =>
+  retiradaSustentavel(patrimonio, rentabAnual === null ? null : rentabAnual / 2);
