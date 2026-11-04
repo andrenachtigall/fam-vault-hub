@@ -92,7 +92,7 @@ type Estrategia = {
   dash?: string;
 };
 
-const PERIODOS_RAPIDOS = [3, 5, 8, 10] as const;
+const PERIODOS_RAPIDOS = [1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 15] as const;
 const FIM_DADOS = "07/2026";
 
 const STRATEGIES: Estrategia[] = [
@@ -280,7 +280,7 @@ function SimulacaoHistoricaPage() {
                     setSimEndRaw(FIM_DADOS);
                   }}
                 >
-                  Últimos {n} anos
+                  {n === 1 ? "Último ano" : `Últimos ${n} anos`}
                 </Button>
               );
             })}
