@@ -18,7 +18,7 @@ import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import { Checkbox } from "@/components/ui/checkbox";
 import { fmtBRL } from "@/lib/format";
-import { retiradaMensal, retiradaSustentavel, retiradaMeiaRentab } from "@/lib/retirada";
+import { retiradaSustentavel, retiradaMeiaRentab } from "@/lib/retirada";
 import {
   buildCycles,
   buildPeakCycles,
@@ -106,6 +106,9 @@ const STRATEGIES: Estrategia[] = [
 
 function SimulacaoHistoricaPage() {
   const [contribution, setContribution] = useState(10);
+  const [taxaRetirada, setTaxaRetirada] = useState(0.3);
+  const retiradaMensal = (v: number) => Math.max(0, v) * (taxaRetirada / 100);
+  const taxaLabel = taxaRetirada.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 2 });
   const [simStartRaw, setSimStartRaw] = useState("01/2015");
   const [simEndRaw, setSimEndRaw] = useState("07/2026");
   const [initialRaw, setInitialRaw] = useState("0");
@@ -209,6 +212,15 @@ function SimulacaoHistoricaPage() {
             <span className="font-mono text-lg font-bold">{fmtMoney(contribution)}</span>
           </div>
           <Slider value={[contribution]} min={10} max={5000} step={10} onValueChange={(v) => setContribution(v[0])} />
+        </div>
+
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <Label className="text-sm font-semibold">Retirada mensal desejada</Label>
+            <span className="font-mono text-lg font-bold">{taxaLabel}% ao mês</span>
+          </div>
+          <Slider value={[taxaRetirada]} min={0.05} max={2} step={0.05} onValueChange={(v) => setTaxaRetirada(Math.round(v[0] * 100) / 100)} />
+          <p className="text-[11px] text-muted-foreground">Percentual do valor final que você pretende retirar por mês em cada estratégia.</p>
         </div>
 
 
@@ -342,7 +354,7 @@ function SimulacaoHistoricaPage() {
                   <tr className="text-left text-xs uppercase tracking-wide text-muted-foreground">
                     <th className="px-5 py-3 font-medium">Estratégia</th>
                     <th className="px-3 py-3 font-medium text-right">Valor final</th>
-                    <th className="px-3 py-3 font-medium text-right">Retirada/mês (0,3%)</th>
+                    <th className="px-3 py-3 font-medium text-right">Retirada/mês ({taxaLabel}%)</th>
                     <th className="px-3 py-3 font-medium text-right">Retirada sem reduzir</th>
                     <th className="px-3 py-3 font-medium text-right">Com metade da rentab.</th>
                     <th className="px-3 py-3 font-medium text-right">Você aportou</th>
@@ -389,6 +401,8 @@ function SimulacaoHistoricaPage() {
                 strategy={s}
                 data={result[s.resultKey]}
                 fmtMoney={fmtMoney}
+                retirada={retiradaMensal(result[s.resultKey].value)}
+                taxaLabel={taxaLabel}
               />
             ))}
           </div>
@@ -549,7 +563,11 @@ function ResultCard({
   strategy,
   data,
   fmtMoney,
+  retirada,
+  taxaLabel,
 }: {
+  retirada: number;
+  taxaLabel: string;
   rank: number;
   strategy: Estrategia;
   data: ResultadoFinal;
@@ -581,9 +599,9 @@ function ResultCard({
         <div className="rounded-lg border border-primary/30 bg-primary/10 px-4 py-3 flex items-center justify-between gap-3">
           <div>
             <div className="text-sm font-semibold">Retirada mensal</div>
-            <div className="text-[11px] text-muted-foreground">0,3% do valor final por mês</div>
+            <div className="text-[11px] text-muted-foreground">{taxaLabel}% do valor final por mês</div>
           </div>
-          <div className="font-mono text-lg font-bold text-primary">{fmtMoney(retiradaMensal(data.value))}</div>
+          <div className="font-mono text-lg font-bold text-primary">{fmtMoney(retirada)}</div>
         </div>
 
         <div className="rounded-lg border border-border bg-card-alt px-4 py-3 flex items-center justify-between gap-3">
