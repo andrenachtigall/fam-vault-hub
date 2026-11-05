@@ -18,7 +18,13 @@ import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import { Checkbox } from "@/components/ui/checkbox";
 import { fmtBRL } from "@/lib/format";
-import { retiradaSustentavel, retiradaMeiaRentab } from "@/lib/retirada";
+import { retiradaSustentavel, retiradaMeiaRentab, taxaMensalEquivalente } from "@/lib/retirada";
+
+const pctMes = (anual: number | null) =>
+  anual === null || anual <= 0
+    ? "0%"
+    : `${(taxaMensalEquivalente(anual) * 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
+const Pct = ({ v }: { v: string }) => <span className="ml-1.5 text-[11px] font-normal text-muted-foreground">({v}/mês)</span>;
 import {
   buildCycles,
   buildPeakCycles,
@@ -373,13 +379,13 @@ function SimulacaoHistoricaPage() {
                       </td>
                       <td className="px-3 py-3 font-mono text-right font-semibold">{fmtMoney(data.value)}</td>
                       <td className="px-3 py-3 font-mono text-right text-primary font-semibold">
-                        {fmtMoney(retiradaMensal(data.value))}
+                        {fmtMoney(retiradaMensal(data.value))}<Pct v={`${taxaLabel}%`} />
                       </td>
                       <td className="px-3 py-3 font-mono text-right font-semibold">
-                        {fmtMoney(retiradaSustentavel(data.value, data.xirr))}
+                        {fmtMoney(retiradaSustentavel(data.value, data.xirr))}<Pct v={pctMes(data.xirr)} />
                       </td>
                       <td className="px-3 py-3 font-mono text-right">
-                        {fmtMoney(retiradaMeiaRentab(data.value, data.xirr))}
+                        {fmtMoney(retiradaMeiaRentab(data.value, data.xirr))}<Pct v={pctMes(data.xirr === null ? null : data.xirr / 2)} />
                       </td>
                       <td className="px-3 py-3 font-mono text-right text-muted-foreground">{fmtMoney(data.invested)}</td>
                       <td className="px-5 py-3 font-mono text-right">
@@ -601,7 +607,7 @@ function ResultCard({
             <div className="text-sm font-semibold">Retirada mensal</div>
             <div className="text-[11px] text-muted-foreground">{taxaLabel}% do valor final por mês</div>
           </div>
-          <div className="font-mono text-lg font-bold text-primary">{fmtMoney(retirada)}</div>
+          <div className="font-mono text-lg font-bold text-primary">{fmtMoney(retirada)}<Pct v={`${taxaLabel}%`} /></div>
         </div>
 
         <div className="rounded-lg border border-border bg-card-alt px-4 py-3 flex items-center justify-between gap-3">
@@ -611,7 +617,7 @@ function ResultCard({
               Só o rendimento do mês, se a rentabilidade de {data.xirr !== null ? `${(data.xirr * 100).toFixed(1)}%` : "n/d"} a.a. continuar
             </div>
           </div>
-          <div className="font-mono text-lg font-bold">{fmtMoney(retiradaSustentavel(data.value, data.xirr))}</div>
+          <div className="font-mono text-lg font-bold">{fmtMoney(retiradaSustentavel(data.value, data.xirr))}<Pct v={pctMes(data.xirr)} /></div>
         </div>
 
         <div className="rounded-lg border border-border bg-card-alt px-4 py-3 flex items-center justify-between gap-3">
@@ -621,7 +627,7 @@ function ResultCard({
               Usa {data.xirr !== null ? `${((data.xirr / 2) * 100).toFixed(1)}%` : "n/d"} a.a., com margem de segurança
             </div>
           </div>
-          <div className="font-mono text-lg font-bold">{fmtMoney(retiradaMeiaRentab(data.value, data.xirr))}</div>
+          <div className="font-mono text-lg font-bold">{fmtMoney(retiradaMeiaRentab(data.value, data.xirr))}<Pct v={pctMes(data.xirr === null ? null : data.xirr / 2)} /></div>
         </div>
 
         <dl className="text-sm divide-y divide-border">
