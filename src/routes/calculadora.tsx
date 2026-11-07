@@ -36,6 +36,7 @@ import {
 import { cn } from "@/lib/utils";
 import { fmtBRL, fmtBTC } from "@/lib/format";
 import { APORTE_INICIAL, APORTE_MINIMO, APORTE_PASSO, limitarAporte } from "@/lib/calculadora-aporte";
+import { retiradaSustentavel, retiradaMeiaRentab, taxaMensalEquivalente } from "@/lib/retirada";
 
 export const Route = createFileRoute("/calculadora")({
   head: () => ({
@@ -201,6 +202,7 @@ function CalculadoraPage() {
   const [modoGrafico, setModoGrafico] = useState<"mensal" | "anual">("anual");
   const [shareOpen, setShareOpen] = useState(false);
   const [faqOpen, setFaqOpen] = useState<number | null>(0);
+  const [taxaRetirada, setTaxaRetirada] = useState(0.3);
 
   const cenarioAtual = CENARIOS.find((c) => c.id === cenarioId)!;
   const retornoAnual =
@@ -521,6 +523,66 @@ function CalculadoraPage() {
               <div className="text-xs text-muted-foreground mt-1 mb-2">seu dinheiro multiplicado</div>
               <Progress value={Math.min(100, (multiplicador / 50) * 100)} />
             </div>
+          </div>
+
+          {/* Retirada mensal */}
+          <div className="bg-card border border-border rounded-xl p-5 space-y-4">
+            <div>
+              <div className="text-sm font-semibold">Quanto você poderia retirar por mês?</div>
+              <div className="text-xs text-muted-foreground">
+                Sobre o patrimônio projetado de {fmtBRL(resultadoFinal.patrimonioEstimado)}
+              </div>
+            </div>
+            <div className="space-y-2">
+              <div className="flex justify-between text-xs">
+                <span className="text-muted-foreground">Taxa de retirada mensal</span>
+                <span className="font-mono text-primary font-semibold">
+                  {taxaRetirada.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}% ao mês
+                </span>
+              </div>
+              <Slider
+                value={[taxaRetirada]}
+                min={0.05}
+                max={2}
+                step={0.05}
+                onValueChange={(v) => setTaxaRetirada(v[0])}
+              />
+            </div>
+            <div className="grid sm:grid-cols-3 gap-3">
+              <div className="rounded-lg border border-border bg-muted/30 p-3">
+                <div className="text-[11px] text-muted-foreground uppercase tracking-wide font-medium">Retirada fixa</div>
+                <div className="font-mono text-lg font-bold text-primary mt-1">
+                  {fmtBRL(resultadoFinal.patrimonioEstimado * (taxaRetirada / 100))}
+                  <span className="text-xs font-normal text-muted-foreground">/mês</span>
+                </div>
+                <div className="text-[11px] text-muted-foreground mt-1">
+                  {taxaRetirada.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}% ao mês do patrimônio
+                </div>
+              </div>
+              <div className="rounded-lg border border-border bg-muted/30 p-3">
+                <div className="text-[11px] text-muted-foreground uppercase tracking-wide font-medium">Sem reduzir o patrimônio</div>
+                <div className="font-mono text-lg font-bold text-primary mt-1">
+                  {fmtBRL(retiradaSustentavel(resultadoFinal.patrimonioEstimado, retornoAnual))}
+                  <span className="text-xs font-normal text-muted-foreground">/mês</span>
+                </div>
+                <div className="text-[11px] text-muted-foreground mt-1">
+                  {(taxaMensalEquivalente(retornoAnual) * 100).toLocaleString("pt-BR", { maximumFractionDigits: 2 })}% ao mês — retira só o rendimento, mantendo o valor em R$
+                </div>
+              </div>
+              <div className="rounded-lg border border-border bg-muted/30 p-3">
+                <div className="text-[11px] text-muted-foreground uppercase tracking-wide font-medium">Com metade da rentabilidade</div>
+                <div className="font-mono text-lg font-bold text-primary mt-1">
+                  {fmtBRL(retiradaMeiaRentab(resultadoFinal.patrimonioEstimado, retornoAnual))}
+                  <span className="text-xs font-normal text-muted-foreground">/mês</span>
+                </div>
+                <div className="text-[11px] text-muted-foreground mt-1">
+                  {(taxaMensalEquivalente(retornoAnual / 2) * 100).toLocaleString("pt-BR", { maximumFractionDigits: 2 })}% ao mês — margem de segurança
+                </div>
+              </div>
+            </div>
+            <p className="text-[11px] text-muted-foreground">
+              Valores estimados com a rentabilidade do cenário selecionado ({(retornoAnual * 100).toFixed(0)}% a.a.). Rentabilidades passadas não garantem resultados futuros.
+            </p>
           </div>
 
           {/* Quando atinge a meta */}
