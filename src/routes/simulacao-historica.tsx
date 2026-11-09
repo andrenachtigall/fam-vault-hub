@@ -354,47 +354,38 @@ function SimulacaoHistoricaPage() {
             <div className="p-5 border-b border-border">
               <h2 className="font-semibold text-lg">Resumo — do maior para o menor valor final</h2>
             </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="bg-card-alt">
-                  <tr className="text-left text-xs uppercase tracking-wide text-muted-foreground">
-                    <th className="px-5 py-3 font-medium">Estratégia</th>
-                    <th className="px-3 py-3 font-medium text-right">Valor final</th>
-                    <th className="px-3 py-3 font-medium text-right">Retirada/mês ({taxaLabel}%)</th>
-                    <th className="px-3 py-3 font-medium text-right">Retirada sem reduzir</th>
-                    <th className="px-3 py-3 font-medium text-right">Com metade da rentab.</th>
-                    <th className="px-3 py-3 font-medium text-right">Você aportou</th>
-                    <th className="px-5 py-3 font-medium text-right">Rentab. ao ano</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {ranked.map(({ s, data }, i) => (
-                    <tr key={s.key}>
-                      <td className="px-5 py-3">
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono text-xs text-muted-foreground w-5">{i + 1}º</span>
-                          <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: s.color }} />
-                          <span>{s.short}</span>
-                        </div>
-                      </td>
-                      <td className="px-3 py-3 font-mono text-right font-semibold">{fmtMoney(data.value)}</td>
-                      <td className="px-3 py-3 font-mono text-right text-primary font-semibold">
-                        {fmtMoney(retiradaMensal(data.value))}<Pct v={`${taxaLabel}%`} />
-                      </td>
-                      <td className="px-3 py-3 font-mono text-right font-semibold">
-                        {fmtMoney(retiradaSustentavel(data.value, data.xirr))}<Pct v={pctMes(data.xirr)} />
-                      </td>
-                      <td className="px-3 py-3 font-mono text-right">
-                        {fmtMoney(retiradaMeiaRentab(data.value, data.xirr))}<Pct v={pctMes(data.xirr === null ? null : data.xirr / 2)} />
-                      </td>
-                      <td className="px-3 py-3 font-mono text-right text-muted-foreground">{fmtMoney(data.invested)}</td>
-                      <td className="px-5 py-3 font-mono text-right">
-                        {data.xirr !== null ? `${(data.xirr * 100).toFixed(1)}%` : "n/d"}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="divide-y divide-border">
+              {ranked.map(({ s, data }, i) => {
+                const ganho = data.value - data.invested;
+                const rentabTotal = data.invested > 0 ? (ganho / data.invested) * 100 : 0;
+                return (
+                  <div key={s.key} className="px-5 py-4 space-y-2">
+                    {/* Linha 1: nome, valor final e rentabilidade total */}
+                    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="font-mono text-xs text-muted-foreground w-5 shrink-0">{i + 1}º</span>
+                        <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: s.color }} />
+                        <span className="font-medium truncate">{s.short}</span>
+                      </div>
+                      <div className="flex items-baseline gap-4">
+                        <span className="font-mono font-bold text-lg">{fmtMoney(data.value)}</span>
+                        <span className={`font-mono text-sm font-semibold ${rentabTotal >= 0 ? "text-success" : "text-destructive"}`}>
+                          {rentabTotal >= 0 ? "+" : "−"}
+                          {Math.abs(rentabTotal).toLocaleString("pt-BR", { maximumFractionDigits: 0 })}%
+                        </span>
+                      </div>
+                    </div>
+                    {/* Linha 2: detalhes */}
+                    <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground pl-7">
+                      <span>Aportou <span className="font-mono text-foreground">{fmtMoney(data.invested)}</span></span>
+                      <span>Retirada/mês <span className="font-mono text-primary font-semibold">{fmtMoney(retiradaMensal(data.value))}</span> ({taxaLabel}%)</span>
+                      <span>Sem reduzir <span className="font-mono text-foreground">{fmtMoney(retiradaSustentavel(data.value, data.xirr))}</span> ({pctMes(data.xirr)})</span>
+                      <span>Metade da rentab. <span className="font-mono text-foreground">{fmtMoney(retiradaMeiaRentab(data.value, data.xirr))}</span> ({pctMes(data.xirr === null ? null : data.xirr / 2)})</span>
+                      <span>Ao ano <span className="font-mono text-foreground">{data.xirr !== null ? `${(data.xirr * 100).toFixed(1)}%` : "n/d"}</span></span>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
 
@@ -632,6 +623,12 @@ function ResultCard({
 
         <dl className="text-sm divide-y divide-border">
           <Row label="Você aportou">{fmtMoney(data.invested)}</Row>
+          <Row label="Rentabilidade total" hint="quanto o valor final supera o total aportado">
+            <span className={pct >= 0 ? "text-success" : "text-destructive"}>
+              {pct >= 0 ? "+" : "−"}
+              {Math.abs(pct).toLocaleString("pt-BR", { maximumFractionDigits: 0 })}%
+            </span>
+          </Row>
           <Row label="Ganho">
             <span className={ganho >= 0 ? "text-success" : "text-destructive"}>
               {ganho >= 0 ? "+" : "−"}
