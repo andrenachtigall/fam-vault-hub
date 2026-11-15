@@ -527,18 +527,20 @@ function CalculadoraPage() {
             </div>
           </div>
 
-          <section aria-label="Tempo até R$ 100 mil e R$ 1 milhão" className="space-y-4 border-y border-border py-5">
+          <section aria-label="Tempo até R$ 100 mil, R$ 1 milhão e R$ 2 milhões" className="space-y-4 border-y border-border py-5">
             <div>
-              <h2 className="text-base font-semibold">Dos primeiros R$ 100 mil ao R$ 1 milhão</h2>
+              <h2 className="text-base font-semibold">Dos primeiros R$ 100 mil aos R$ 2 milhões</h2>
               <p className="text-xs text-muted-foreground mt-1">
                 Aporte de {fmtBRL(aporte)}/mês · {(retornoAnual * 100).toLocaleString("pt-BR")}% ao ano
               </p>
             </div>
-            <div className="grid sm:grid-cols-3 gap-4">
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {[
                 { titulo: "Do zero aos R$ 100 mil", meses: marcos.ate100Mil, detalhe: "Primeiro marco" },
                 { titulo: "De R$ 100 mil a R$ 1 milhão", meses: marcos.de100MilA1Milhao, detalhe: "Tempo adicional, mantendo os aportes" },
                 { titulo: "Do zero ao R$ 1 milhão", meses: marcos.ate1Milhao, detalhe: "Tempo total" },
+                { titulo: "De R$ 1 milhão a R$ 2 milhões", meses: marcos.de1MilhoA2Milhoes, detalhe: "Tempo adicional, mantendo os aportes" },
+                { titulo: "Do zero aos R$ 2 milhões", meses: marcos.ate2Milhoes, detalhe: "Tempo total" },
               ].map((marco) => (
                 <div key={marco.titulo} className="min-w-0 border border-border rounded-lg bg-card p-4">
                   <div className="text-xs text-muted-foreground">{marco.titulo}</div>
@@ -551,6 +553,11 @@ function CalculadoraPage() {
             {marcos.ate100Mil !== null && marcos.ate100Mil > 0 && marcos.de100MilA1Milhao !== null && (
               <p className="text-sm">
                 O trecho de R$ 100 mil a R$ 1 milhão leva <strong className="text-primary">{(marcos.de100MilA1Milhao / marcos.ate100Mil).toLocaleString("pt-BR", { maximumFractionDigits: 2 })}×</strong> o tempo dos primeiros R$ 100 mil.
+              </p>
+            )}
+            {marcos.ate100Mil !== null && marcos.ate100Mil > 0 && marcos.de1MilhoA2Milhoes !== null && (
+              <p className="text-sm">
+                O trecho de R$ 1 milhão a R$ 2 milhões leva <strong className="text-primary">{(marcos.de1MilhoA2Milhoes / marcos.ate100Mil).toLocaleString("pt-BR", { maximumFractionDigits: 2 })}×</strong> o tempo dos primeiros R$ 100 mil.
               </p>
             )}
             <p className="text-xs text-muted-foreground">

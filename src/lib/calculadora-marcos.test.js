@@ -6,10 +6,16 @@ describe("Prazos dos marcos da Calculadora", () => {
     expect(mesesAtePatrimonio(1000, 0, 100_000)).toBe(100);
   });
   test("R$ 1 milhão sem retorno leva 1000 meses, sendo 900 após os R$ 100 mil", () => {
-    expect(compararMarcos(1000, 0)).toEqual({ ate100Mil: 100, ate1Milhao: 1000, de100MilA1Milhao: 900 });
+    expect(compararMarcos(1000, 0)).toEqual({
+      ate100Mil: 100,
+      ate1Milhao: 1000,
+      ate2Milhoes: 2000,
+      de100MilA1Milhao: 900,
+      de1MilhoA2Milhoes: 1000,
+    });
   });
   test("cada marco usa o primeiro mês que cruza o valor na projeção de 60% a.a.", () => {
-    for (const alvo of [100_000, 1_000_000]) {
+    for (const alvo of [100_000, 1_000_000, 2_000_000]) {
       const meses = mesesAtePatrimonio(10, 0.6, alvo);
       expect(meses).not.toBeNull();
       let saldo = 0;
@@ -20,6 +26,12 @@ describe("Prazos dos marcos da Calculadora", () => {
     }
   });
   test("sem aportes não promete atingir os marcos", () => {
-    expect(compararMarcos(0, 0.6)).toEqual({ ate100Mil: null, ate1Milhao: null, de100MilA1Milhao: null });
+    expect(compararMarcos(0, 0.6)).toEqual({
+      ate100Mil: null,
+      ate1Milhao: null,
+      ate2Milhoes: null,
+      de100MilA1Milhao: null,
+      de1MilhoA2Milhoes: null,
+    });
   });
 });

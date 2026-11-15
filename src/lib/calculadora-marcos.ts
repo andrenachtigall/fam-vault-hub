@@ -12,10 +12,13 @@ export function mesesAtePatrimonio(aporteMensal: number, retornoAnual: number, a
 export function compararMarcos(aporteMensal: number, retornoAnual: number) {
   const ate100Mil = mesesAtePatrimonio(aporteMensal, retornoAnual, 100_000);
   const ate1Milhao = mesesAtePatrimonio(aporteMensal, retornoAnual, 1_000_000);
+  const ate2Milhoes = mesesAtePatrimonio(aporteMensal, retornoAnual, 2_000_000);
   return {
     ate100Mil,
     ate1Milhao,
+    ate2Milhoes,
     de100MilA1Milhao: ate100Mil !== null && ate1Milhao !== null ? ate1Milhao - ate100Mil : null,
+    de1MilhoA2Milhoes: ate1Milhao !== null && ate2Milhoes !== null ? ate2Milhoes - ate1Milhao : null,
   };
 }
 
