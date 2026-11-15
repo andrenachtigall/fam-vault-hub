@@ -33,6 +33,10 @@ export const Route = createFileRoute("/propostas")({
     meta: [
       { title: "Propostas — CryptoDAO Familiar" },
       { name: "description", content: "Propostas e votações da DAO." },
+      { property: "og:title", content: "Propostas — CryptoDAO Familiar" },
+      { property: "og:description", content: "Propostas e votações da DAO." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: PropostasPage,

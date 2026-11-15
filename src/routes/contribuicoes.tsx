@@ -33,6 +33,10 @@ export const Route = createFileRoute("/contribuicoes")({
     meta: [
       { title: "Contribuições — CryptoDAO Familiar" },
       { name: "description", content: "Histórico de aportes mensais e configuração de DCA." },
+      { property: "og:title", content: "Contribuições — CryptoDAO Familiar" },
+      { property: "og:description", content: "Histórico de aportes mensais e configuração de DCA." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: ContribuicoesPage,

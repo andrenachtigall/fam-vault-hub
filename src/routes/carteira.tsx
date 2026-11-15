@@ -22,6 +22,10 @@ export const Route = createFileRoute("/carteira")({
     meta: [
       { title: "Carteira — CryptoDAO Familiar" },
       { name: "description", content: "Saldo, endereço multisig e histórico de transações." },
+      { property: "og:title", content: "Carteira — CryptoDAO Familiar" },
+      { property: "og:description", content: "Saldo, endereço multisig e histórico de transações." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: CarteiraPage,

@@ -32,6 +32,10 @@ export const Route = createFileRoute("/membros")({
     meta: [
       { title: "Membros — CryptoDAO Familiar" },
       { name: "description", content: "Gerencie os membros da sua DAO familiar." },
+      { property: "og:title", content: "Membros — CryptoDAO Familiar" },
+      { property: "og:description", content: "Gerencie os membros da sua DAO familiar." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: MembrosPage,

@@ -20,6 +20,10 @@ export const Route = createFileRoute("/")({
     meta: [
       { title: "Dashboard — CryptoDAO Familiar" },
       { name: "description", content: "Visão geral da sua DAO familiar em Bitcoin." },
+      { property: "og:title", content: "Dashboard — CryptoDAO Familiar" },
+      { property: "og:description", content: "Visão geral da sua DAO familiar em Bitcoin." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: Dashboard,

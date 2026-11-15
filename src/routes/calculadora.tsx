@@ -37,6 +37,7 @@ import { cn } from "@/lib/utils";
 import { fmtBRL, fmtBTC } from "@/lib/format";
 import { APORTE_INICIAL, APORTE_MINIMO, APORTE_PASSO, limitarAporte } from "@/lib/calculadora-aporte";
 import { retiradaSustentavel, retiradaMeiaRentab, taxaMensalEquivalente } from "@/lib/retirada";
+import { compararMarcos, formatarPrazo } from "@/lib/calculadora-marcos";
 
 export const Route = createFileRoute("/calculadora")({
   head: () => ({
@@ -204,7 +205,7 @@ function CalculadoraPage() {
   const [faqOpen, setFaqOpen] = useState<number | null>(0);
   const [taxaRetirada, setTaxaRetirada] = useState(0.3);
 
-  const cenarioAtual = CENARIOS.find((c) => c.id === cenarioId)!;
+  const cenarioAtual = CENARIOS.find((c) => c.id === cenarioId) ?? CENARIOS[2];
   const retornoAnual =
     cenarioId === "custom" ? customRetorno / 100 : cenarioAtual.retorno;
 
@@ -248,6 +249,7 @@ function CalculadoraPage() {
   );
 
   const aportouOK = resultadoFinal.patrimonioEstimado >= meta;
+  const marcos = useMemo(() => compararMarcos(aporte, retornoAnual), [aporte, retornoAnual]);
 
   return (
     <div className="p-4 lg:p-8 pb-24 lg:pb-12 max-w-[1400px] mx-auto space-y-6">
@@ -267,7 +269,7 @@ function CalculadoraPage() {
         </p>
       </div>
 
-      <div className="grid lg:grid-cols-[420px_1fr] gap-6">
+      <div className="grid lg:grid-cols-[420px_minmax(0,1fr)] gap-6">
         {/* INPUTS */}
         <div className="space-y-4">
           {/* Meta */}
@@ -424,7 +426,7 @@ function CalculadoraPage() {
         </div>
 
         {/* RESULTADOS */}
-        <div className="space-y-5">
+        <div className="min-w-0 space-y-5">
           {/* Integração com DAO */}
           <div className="rounded-xl p-5 border-2 border-dashed border-primary/40 bg-primary/5">
             <div className="flex items-start gap-3">
@@ -524,6 +526,37 @@ function CalculadoraPage() {
               <Progress value={Math.min(100, (multiplicador / 50) * 100)} />
             </div>
           </div>
+
+          <section aria-label="Tempo até R$ 100 mil e R$ 1 milhão" className="space-y-4 border-y border-border py-5">
+            <div>
+              <h2 className="text-base font-semibold">Dos primeiros R$ 100 mil ao R$ 1 milhão</h2>
+              <p className="text-xs text-muted-foreground mt-1">
+                Aporte de {fmtBRL(aporte)}/mês · {(retornoAnual * 100).toLocaleString("pt-BR")}% ao ano
+              </p>
+            </div>
+            <div className="grid sm:grid-cols-3 gap-4">
+              {[
+                { titulo: "Do zero aos R$ 100 mil", meses: marcos.ate100Mil, detalhe: "Primeiro marco" },
+                { titulo: "De R$ 100 mil a R$ 1 milhão", meses: marcos.de100MilA1Milhao, detalhe: "Tempo adicional, mantendo os aportes" },
+                { titulo: "Do zero ao R$ 1 milhão", meses: marcos.ate1Milhao, detalhe: "Tempo total" },
+              ].map((marco) => (
+                <div key={marco.titulo} className="min-w-0 border border-border rounded-lg bg-card p-4">
+                  <div className="text-xs text-muted-foreground">{marco.titulo}</div>
+                  <div className="font-mono text-lg font-bold text-primary mt-2 break-words">{formatarPrazo(marco.meses)}</div>
+                  <div className="text-xs text-muted-foreground mt-2">{marco.detalhe}</div>
+                  {marco.meses !== null && <div className="text-xs text-muted-foreground mt-1">{marco.meses} meses</div>}
+                </div>
+              ))}
+            </div>
+            {marcos.ate100Mil !== null && marcos.ate100Mil > 0 && marcos.de100MilA1Milhao !== null && (
+              <p className="text-sm">
+                O trecho de R$ 100 mil a R$ 1 milhão leva <strong className="text-primary">{(marcos.de100MilA1Milhao / marcos.ate100Mil).toLocaleString("pt-BR", { maximumFractionDigits: 2 })}×</strong> o tempo dos primeiros R$ 100 mil.
+              </p>
+            )}
+            <p className="text-xs text-muted-foreground">
+              Estimativa com aportes constantes, juros compostos e sem retiradas, impostos ou taxas. Os prazos podem ultrapassar os {anos} anos selecionados. Não há garantia de retorno.
+            </p>
+          </section>
 
           {/* Retirada mensal */}
           <div className="bg-card border border-border rounded-xl p-5 space-y-4">
