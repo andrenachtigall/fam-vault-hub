@@ -25,6 +25,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
+import { Switch } from "@/components/ui/switch";
 import { Progress } from "@/components/ui/progress";
 import {
   Dialog,
@@ -38,6 +39,7 @@ import { fmtBRL, fmtBTC } from "@/lib/format";
 import { APORTE_INICIAL, APORTE_MINIMO, APORTE_PASSO, limitarAporte } from "@/lib/calculadora-aporte";
 import { retiradaSustentavel, retiradaMeiaRentab, taxaMensalEquivalente } from "@/lib/retirada";
 import { compararMarcos, formatarPrazo } from "@/lib/calculadora-marcos";
+import { calcularProjecao } from "@/lib/calculadora-projecao";
 
 export const Route = createFileRoute("/calculadora")({
   head: () => ({
@@ -79,43 +81,6 @@ const CENARIOS: Array<{
 // ----- Helpers -----
 const PRECO_BTC_DEFAULT = 352_000;
 
-function calcularProjecao(
-  aporteMensal: number,
-  anos: number,
-  precoBTCAtual: number,
-  retornoAnual: number,
-) {
-  const meses = anos * 12;
-  const retornoMensal = Math.pow(1 + retornoAnual, 1 / 12) - 1;
-  const projecao: Array<{
-    mes: number;
-    ano: number;
-    label: string;
-    patrimonioEstimado: number;
-    totalAportado: number;
-    precoBTCNoPeriodo: number;
-    btcAcumulado: number;
-  }> = [];
-  let patrimonioAtual = 0;
-  let totalAportado = 0;
-  for (let mes = 1; mes <= meses; mes++) {
-    patrimonioAtual = patrimonioAtual * (1 + retornoMensal) + aporteMensal;
-    totalAportado += aporteMensal;
-    const precoBTCSimulado = precoBTCAtual * Math.pow(1 + retornoAnual, mes / 12);
-    const btcTotal = patrimonioAtual / precoBTCSimulado;
-    projecao.push({
-      mes,
-      ano: Math.ceil(mes / 12),
-      label: mes % 12 === 0 ? `Ano ${mes / 12}` : `Mês ${mes}`,
-      patrimonioEstimado: patrimonioAtual,
-      totalAportado,
-      precoBTCNoPeriodo: precoBTCSimulado,
-      btcAcumulado: btcTotal,
-    });
-  }
-  return projecao;
-}
-
 function aporteMinimoParaMeta(
   metaBRL: number,
   anos: number,
@@ -151,6 +116,9 @@ function CalculadoraPage() {
   const navigate = useNavigate();
   const [meta, setMeta] = useState(1_000_000);
   const [aporte, setAporte] = useState(APORTE_INICIAL);
+  const [pararAportes, setPararAportes] = useState(false);
+  const [limitePatrimonio, setLimitePatrimonio] = useState(100_000);
+  const limiteAportes = pararAportes ? limitePatrimonio : undefined;
   const [anos, setAnos] = useState(10);
   const [precoBTC, setPrecoBTC] = useState(PRECO_BTC_DEFAULT);
   const [precoLoading, setPrecoLoading] = useState(false);
@@ -210,8 +178,8 @@ function CalculadoraPage() {
     cenarioId === "custom" ? customRetorno / 100 : cenarioAtual.retorno;
 
   const projecao = useMemo(
-    () => calcularProjecao(aporte, anos, precoBTC, retornoAnual),
-    [aporte, anos, precoBTC, retornoAnual],
+    () => calcularProjecao(aporte, anos, precoBTC, retornoAnual, limiteAportes),
+    [aporte, anos, precoBTC, retornoAnual, limiteAportes],
   );
 
   const resultadoFinal = projecao[projecao.length - 1];
@@ -230,7 +198,7 @@ function CalculadoraPage() {
 
   const cenariosTabela = useMemo(() => {
     return CENARIOS.filter((c) => c.id !== "custom").map((c) => {
-      const proj = calcularProjecao(aporte, anos, precoBTC, c.retorno);
+      const proj = calcularProjecao(aporte, anos, precoBTC, c.retorno, limiteAportes);
       const last = proj[proj.length - 1];
       const idx = proj.findIndex((p) => p.patrimonioEstimado >= meta);
       return {
@@ -241,7 +209,7 @@ function CalculadoraPage() {
         mesMeta: idx >= 0 ? idx + 1 : -1,
       };
     });
-  }, [aporte, anos, precoBTC, meta]);
+  }, [aporte, anos, precoBTC, meta, limiteAportes]);
 
   const aporteSugerido = useMemo(
     () => aporteMinimoParaMeta(meta, anos, precoBTC, retornoAnual),
@@ -249,7 +217,7 @@ function CalculadoraPage() {
   );
 
   const aportouOK = resultadoFinal.patrimonioEstimado >= meta;
-  const marcos = useMemo(() => compararMarcos(aporte, retornoAnual), [aporte, retornoAnual]);
+  const marcos = useMemo(() => compararMarcos(aporte, retornoAnual, limiteAportes), [aporte, retornoAnual, limiteAportes]);
 
   return (
     <div className="p-4 lg:p-8 pb-24 lg:pb-12 max-w-[1400px] mx-auto space-y-6">
@@ -304,6 +272,7 @@ function CalculadoraPage() {
           <div className="bg-card border border-border rounded-xl p-5 space-y-3">
             <Label className="text-sm font-semibold">Quanto você pode aportar por mês?</Label>
             <Input
+              aria-label="Aporte mensal"
               value={fmtBRLp(aporte)}
               onChange={(e) => setAporte(limitarAporte(parseBRLInput(e.target.value) || 0))}
               onKeyDown={(e) => {
@@ -325,6 +294,25 @@ function CalculadoraPage() {
             <div className="text-xs text-muted-foreground">
               ≈ <span className="font-mono text-foreground">{sats.toLocaleString("pt-BR")}</span> sats por mês ao preço atual
             </div>
+            <div className="border-t border-border pt-4 space-y-3">
+              <div className="flex items-center justify-between gap-3">
+                <Label htmlFor="parar-aportes" className="text-sm">Parar aportes ao atingir um patrimônio</Label>
+                <Switch id="parar-aportes" checked={pararAportes} onCheckedChange={setPararAportes} />
+              </div>
+              {pararAportes && (
+                <>
+                  <Label htmlFor="limite-patrimonio" className="text-xs text-muted-foreground">Patrimônio para encerrar os aportes (R$)</Label>
+                  <Input
+                    id="limite-patrimonio"
+                    inputMode="numeric"
+                    value={limitePatrimonio}
+                    onChange={(e) => setLimitePatrimonio(Math.max(1, parseBRLInput(e.target.value)))}
+                    className="font-mono"
+                  />
+                  <p className="text-xs text-muted-foreground">Último aporte no mês que atingir {fmtBRL(limitePatrimonio)}. Depois, apenas o rendimento do saldo, sem novos aportes.</p>
+                </>
+              )}
+            </div>
           </div>
 
           {/* Período */}
@@ -341,7 +329,7 @@ function CalculadoraPage() {
               step={1}
               onValueChange={(v) => setAnos(v[0])}
             />
-            <div className="text-xs text-muted-foreground">= {anos * 12} meses de aportes</div>
+            <div className="text-xs text-muted-foreground">= {anos * 12} meses de simulação</div>
           </div>
 
           {/* Preço BTC */}
@@ -510,8 +498,17 @@ function CalculadoraPage() {
                 {fmtBRL(resultadoFinal.totalAportado)}
               </div>
               <div className="text-xs text-muted-foreground mt-1">
-                {anos * 12} aportes de {fmtBRL(aporte)}
+                {resultadoFinal.quantidadeAportes} aportes de {fmtBRL(aporte)}
               </div>
+              {pararAportes && (
+                <div className="text-xs text-primary mt-2" role="status">
+                  {resultadoFinal.quantidadeAportes < anos * 12
+                    ? `Aportes encerrados após ${formatarPrazo(resultadoFinal.quantidadeAportes)}`
+                    : resultadoFinal.patrimonioEstimado >= limitePatrimonio
+                      ? "Último aporte no mês final do período"
+                      : "Limite de parada não atingido no período"}
+                </div>
+              )}
               <div className="text-xs text-muted-foreground mt-1">
                 (apenas {((resultadoFinal.totalAportado / resultadoFinal.patrimonioEstimado) * 100).toFixed(1)}% é seu dinheiro)
               </div>
@@ -531,15 +528,15 @@ function CalculadoraPage() {
             <div>
               <h2 className="text-base font-semibold">Dos primeiros R$ 100 mil aos R$ 2 milhões</h2>
               <p className="text-xs text-muted-foreground mt-1">
-                Aporte de {fmtBRL(aporte)}/mês · {(retornoAnual * 100).toLocaleString("pt-BR")}% ao ano
+                Aporte de {fmtBRL(aporte)}/mês{pararAportes ? ` até atingir ${fmtBRL(limitePatrimonio)}` : ""} · {(retornoAnual * 100).toLocaleString("pt-BR")}% ao ano
               </p>
             </div>
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {[
                 { titulo: "Do zero aos R$ 100 mil", meses: marcos.ate100Mil, detalhe: "Primeiro marco" },
-                { titulo: "De R$ 100 mil a R$ 1 milhão", meses: marcos.de100MilA1Milhao, detalhe: "Tempo adicional, mantendo os aportes" },
+                { titulo: "De R$ 100 mil a R$ 1 milhão", meses: marcos.de100MilA1Milhao, detalhe: pararAportes ? "Tempo adicional, respeitando a parada" : "Tempo adicional, mantendo os aportes" },
                 { titulo: "Do zero ao R$ 1 milhão", meses: marcos.ate1Milhao, detalhe: "Tempo total" },
-                { titulo: "De R$ 1 milhão a R$ 2 milhões", meses: marcos.de1MilhoA2Milhoes, detalhe: "Tempo adicional, mantendo os aportes" },
+                { titulo: "De R$ 1 milhão a R$ 2 milhões", meses: marcos.de1MilhoA2Milhoes, detalhe: pararAportes ? "Tempo adicional, respeitando a parada" : "Tempo adicional, mantendo os aportes" },
                 { titulo: "Do zero aos R$ 2 milhões", meses: marcos.ate2Milhoes, detalhe: "Tempo total" },
               ].map((marco) => (
                 <div key={marco.titulo} className="min-w-0 border border-border rounded-lg bg-card p-4">
@@ -561,7 +558,7 @@ function CalculadoraPage() {
               </p>
             )}
             <p className="text-xs text-muted-foreground">
-              Estimativa com aportes constantes, juros compostos e sem retiradas, impostos ou taxas. Os prazos podem ultrapassar os {anos} anos selecionados. Não há garantia de retorno.
+              Estimativa com {pararAportes ? `aportes até atingir ${fmtBRL(limitePatrimonio)}, seguidos apenas de rendimento` : "aportes constantes"}, juros compostos e sem retiradas, impostos ou taxas. Os prazos podem ultrapassar os {anos} anos selecionados. Não há garantia de retorno.
             </p>
           </section>
 
@@ -643,7 +640,7 @@ function CalculadoraPage() {
                 Com esses aportes, você atingirá {fmtBRL(resultadoFinal.patrimonioEstimado)} ao final do período
               </div>
               <div className="text-xs text-muted-foreground mt-1">
-                Aumente o aporte para <span className="font-mono text-foreground">{fmtBRL(aporteSugerido)}</span>/mês para atingir a meta no prazo
+                {pararAportes ? "A meta não foi alcançada com este limite de parada e prazo." : <>Aumente o aporte para <span className="font-mono text-foreground">{fmtBRL(aporteSugerido)}</span>/mês para atingir a meta no prazo</>}
               </div>
             </div>
           )}
@@ -770,7 +767,7 @@ function CalculadoraPage() {
           <div className="bg-card border border-border rounded-xl overflow-hidden">
             <div className="p-5 pb-3">
               <div className="text-sm font-semibold">Comparativo de cenários</div>
-              <div className="text-xs text-muted-foreground">Para aporte de {fmtBRL(aporte)}/mês em {anos} anos</div>
+              <div className="text-xs text-muted-foreground">Para aporte de {fmtBRL(aporte)}/mês em {anos} anos{pararAportes ? `, encerrado ao atingir ${fmtBRL(limitePatrimonio)} em cada cenário` : ""}</div>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
@@ -891,6 +888,7 @@ function CalculadoraPage() {
             <div className="text-sm font-bold">Simulação DCA Bitcoin</div>
             <div className="text-xs space-y-1 pt-2 border-t border-border">
               <div className="flex justify-between"><span className="text-muted-foreground">Aporte:</span><span className="font-mono">{fmtBRL(aporte)}/mês</span></div>
+              {pararAportes && <div className="flex justify-between gap-2"><span className="text-muted-foreground">Parar ao atingir:</span><span className="font-mono">{fmtBRL(limitePatrimonio)}</span></div>}
               <div className="flex justify-between"><span className="text-muted-foreground">Período:</span><span className="font-mono">{anos} anos</span></div>
               <div className="flex justify-between"><span className="text-muted-foreground">Retorno:</span><span className="font-mono">{(retornoAnual * 100).toFixed(0)}% a.a.</span></div>
             </div>

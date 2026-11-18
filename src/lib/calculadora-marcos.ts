@@ -9,10 +9,29 @@ export function mesesAtePatrimonio(aporteMensal: number, retornoAnual: number, a
   return Number.isFinite(meses) ? Math.max(1, Math.ceil(meses - 1e-10)) : null;
 }
 
-export function compararMarcos(aporteMensal: number, retornoAnual: number) {
-  const ate100Mil = mesesAtePatrimonio(aporteMensal, retornoAnual, 100_000);
-  const ate1Milhao = mesesAtePatrimonio(aporteMensal, retornoAnual, 1_000_000);
-  const ate2Milhoes = mesesAtePatrimonio(aporteMensal, retornoAnual, 2_000_000);
+export function planejarParada(aporteMensal: number, retornoAnual: number, limite?: number) {
+  const mesParada = limite === undefined ? null : mesesAtePatrimonio(aporteMensal, retornoAnual, limite);
+  const taxa = Math.pow(1 + retornoAnual, 1 / 12) - 1;
+  const saldoParada = mesParada === null ? null : taxa === 0
+    ? aporteMensal * mesParada
+    : aporteMensal * Math.expm1(mesParada * Math.log1p(taxa)) / taxa;
+  return { mesParada, saldoParada };
+}
+
+export function mesesComParada(aporteMensal: number, retornoAnual: number, alvo: number, limite?: number): number | null {
+  const prazo = mesesAtePatrimonio(aporteMensal, retornoAnual, alvo);
+  const { mesParada, saldoParada } = planejarParada(aporteMensal, retornoAnual, limite);
+  if (mesParada === null || saldoParada === null || (prazo !== null && prazo <= mesParada)) return prazo;
+  if (saldoParada >= alvo) return mesParada;
+  if (retornoAnual <= 0) return null;
+  const mesesExtras = Math.log(alvo / saldoParada) / (Math.log1p(retornoAnual) / 12);
+  return Number.isFinite(mesesExtras) ? mesParada + Math.ceil(mesesExtras - 1e-10) : null;
+}
+
+export function compararMarcos(aporteMensal: number, retornoAnual: number, limite?: number) {
+  const ate100Mil = mesesComParada(aporteMensal, retornoAnual, 100_000, limite);
+  const ate1Milhao = mesesComParada(aporteMensal, retornoAnual, 1_000_000, limite);
+  const ate2Milhoes = mesesComParada(aporteMensal, retornoAnual, 2_000_000, limite);
   return {
     ate100Mil,
     ate1Milhao,
