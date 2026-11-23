@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { build75WeekCycles, buildCycles, buildPeakCycles, runSimulation, getStatus, buildIcs, toTime, pricesAt } from "./estrategia-ciclo";
+import { build75WeekCycles, buildCycles, buildPeakCycles, runSimulation, getStatus, buildIcs, toTime, pricesAt, normalizeWeights } from "./estrategia-ciclo";
 
 const weights = { BTC: 1, ETH: 0, SOL: 0 };
 const simulate = (start, end, initial = 0, monthly = 10) => runSimulation(monthly, start, end, initial, buildCycles(), buildPeakCycles(), weights);
@@ -81,5 +81,21 @@ describe("Regra das 75 semanas · recompra à vista", () => {
     const cycles = build75WeekCycles("lump");
     expect(getStatus("2026-11-11", cycles).title).toBe("Recomprar à vista");
     expect(buildIcs(cycles)).toContain("DTSTART;VALUE=DATE:20261111");
+  });
+});
+
+describe("Carteira multiativo", () => {
+  test("normaliza os percentuais de BTC, ETH e SOL para 100%", () => {
+    expect(normalizeWeights({ BTC: 50, ETH: 30, SOL: 20 })).toEqual({ BTC: 0.5, ETH: 0.3, SOL: 0.2 });
+    expect(normalizeWeights({ BTC: 0, ETH: 0, SOL: 0 })).toEqual({ BTC: 1, ETH: 0, SOL: 0 });
+  });
+
+  test("distribui o valor inicial de R$ 300 em 50% BTC, 30% ETH e 20% SOL", () => {
+    const date = "2021-01-01";
+    const result = runSimulation(0, date, date, 300, buildCycles(), buildPeakCycles(), normalizeWeights({ BTC: 50, ETH: 30, SOL: 20 }));
+    const prices = pricesAt(toTime(date));
+    expect(result.simpleFinal.holdings.BTC * prices.BTC).toBeCloseTo(150, 6);
+    expect(result.simpleFinal.holdings.ETH * prices.ETH).toBeCloseTo(90, 6);
+    expect(result.simpleFinal.holdings.SOL * prices.SOL).toBeCloseTo(60, 6);
   });
 });

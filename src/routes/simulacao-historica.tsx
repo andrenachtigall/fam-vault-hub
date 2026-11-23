@@ -220,6 +220,39 @@ function SimulacaoHistoricaPage() {
           <Slider value={[contribution]} min={10} max={5000} step={10} onValueChange={(v) => setContribution(v[0])} />
         </div>
 
+        {/* Carteira */}
+        <div className="space-y-3">
+          <div>
+            <Label className="text-sm font-semibold">Composição da carteira</Label>
+            <p className="text-[11px] text-muted-foreground mt-1">
+              Distribua os aportes entre BTC, ETH e SOL. Os percentuais são normalizados para totalizar 100%.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            {ASSETS.map((a) => (
+              <div key={a} className="space-y-2">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-semibold" style={{ color: ASSET_META[a].color }}>
+                    {a} · {ASSET_META[a].label}
+                  </span>
+                  <span className="font-mono text-muted-foreground">{(weights[a] * 100).toFixed(0)}%</span>
+                </div>
+                <Slider
+                  value={[pesosRaw[a]]}
+                  min={0}
+                  max={100}
+                  step={5}
+                  onValueChange={(v) => setPesosRaw((p) => ({ ...p, [a]: v[0] }))}
+                  aria-label={`Percentual de ${ASSET_META[a].label}`}
+                />
+                <div className="text-[11px] text-muted-foreground">
+                  Dados desde {fmtDatePt(ASSET_META[a].minDate)} · {fmtMoney(assetBrlAt(toTime(simEnd), a))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
         <div className="space-y-3">
           <div className="flex items-center justify-between">
             <Label className="text-sm font-semibold">Retirada mensal desejada</Label>
