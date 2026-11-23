@@ -99,3 +99,27 @@ describe("Carteira multiativo", () => {
     expect(result.simpleFinal.holdings.SOL * prices.SOL).toBeCloseTo(60, 6);
   });
 });
+
+describe("Só BTC · sempre", () => {
+  test("compra apenas BTC mesmo quando a carteira tem ETH e SOL", () => {
+    const r = runSimulation(10, "2021-01-01", "2026-07-01", 300, buildCycles(), buildPeakCycles(), normalizeWeights({ BTC: 50, ETH: 30, SOL: 20 }));
+    expect(r.soBtcFinal.holdings.ETH).toBe(0);
+    expect(r.soBtcFinal.holdings.SOL).toBe(0);
+    expect(r.soBtcFinal.holdings.BTC).toBeGreaterThan(0);
+    // 67 aportes mensais de R$ 10 entre 01/2021 e 07/2026; o valor inicial de R$ 300
+    // entra inteiro em BTC, não na mistura escolhida.
+    expect(r.soBtcFinal.invested).toBe(670);
+    expect(r.soBtcFinal.invested).toBe(r.simpleFinal.invested);
+    expect(r.soBtcFinal.value).toBeGreaterThan(r.soBtcFinal.invested);
+    expect(r.soBtcFinal.value).not.toBeCloseTo(r.simpleFinal.value, 0);
+  });
+
+  test("com carteira 100% BTC, coincide com o DCA simples", () => {
+    const r = simulate("2016-07-01", "2026-07-01");
+    expect(r.soBtcFinal.value).toBeCloseTo(r.simpleFinal.value, 6);
+    expect(r.soBtcFinal.holdings.BTC).toBeCloseTo(r.simpleFinal.holdings.BTC, 10);
+    expect(r.soBtcFinal.invested).toBe(r.simpleFinal.invested);
+    const last = r.series[r.series.length - 1];
+    expect(last.soBtcValue).toBeCloseTo(last.simpleValue, 6);
+  });
+});

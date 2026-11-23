@@ -56,12 +56,12 @@ export const Route = createFileRoute("/simulacao-historica")({
       {
         name: "description",
         content:
-          "Compare seis estratégias de BTC, ETH e SOL, incluindo a regra das 75 semanas com recompra em 12 meses ou à vista.",
+          "Compare sete estratégias de BTC, ETH e SOL, incluindo a regra das 75 semanas com recompra em 12 meses ou à vista e uma simulação sempre em BTC.",
       },
       { property: "og:title", content: "Simulação Histórica — CryptoDAO Familiar" },
       {
         property: "og:description",
-        content: "Seis estratégias de aporte mensal comparadas em dados históricos de BTC, ETH e SOL.",
+        content: "Sete estratégias de aporte mensal comparadas em dados históricos de BTC, ETH e SOL.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -72,6 +72,7 @@ export const Route = createFileRoute("/simulacao-historica")({
 
 const C = {
   simple: "#10B981",
+  soBtc: "var(--primary)",
   cyclo: "#8B5CF6",
   nc: "#F59E0B",
   top: "#38BDF8",
@@ -86,7 +87,7 @@ const PHASE_LABEL: Record<Fase, string> = {
   sell: "venda",
 };
 
-type EstrategiaKey = "simple" | "cyclo" | "nc" | "top" | "weeks75" | "weeks75Lump";
+type EstrategiaKey = "simple" | "soBtc" | "cyclo" | "nc" | "top" | "weeks75" | "weeks75Lump";
 type Estrategia = {
   key: EstrategiaKey;
   title: string;
@@ -94,7 +95,7 @@ type Estrategia = {
   desc: string;
   color: string;
   dataKey: string;
-  resultKey: "simpleFinal" | "cycloFinal" | "ncFinal" | "topFinal" | "weeks75Final" | "weeks75LumpFinal";
+  resultKey: "simpleFinal" | "soBtcFinal" | "cycloFinal" | "ncFinal" | "topFinal" | "weeks75Final" | "weeks75LumpFinal";
   dash?: string;
 };
 
@@ -103,6 +104,7 @@ const FIM_DADOS = "07/2026";
 
 const STRATEGIES: Estrategia[] = [
   { key: "simple", title: "DCA simples", short: "DCA simples", desc: "Compra todo mês e nunca vende.", color: C.simple, dataKey: "simpleValue", resultKey: "simpleFinal" },
+  { key: "soBtc", title: "Só BTC · sempre", short: "Só BTC · sempre", desc: "Ignora a composição da carteira: compra 100% BTC todo mês e nunca vende.", color: C.soBtc, dataKey: "soBtcValue", resultKey: "soBtcFinal" },
   { key: "cyclo", title: "Ciclo de halving", short: "Ciclo de halving", desc: "Vende após o halving, guarda os aportes em caixa durante a pausa e depois recompra.", color: C.cyclo, dataKey: "cycloValue", resultKey: "cycloFinal" },
   { key: "nc", title: "Ciclo sem caixa", short: "Ciclo sem caixa", desc: "Igual ao ciclo de halving, mas não aporta nada durante a pausa.", color: C.nc, dataKey: "ncValue", resultKey: "ncFinal", dash: "4 3" },
   { key: "top", title: "Vende no topo histórico", short: "Vende no topo", desc: "Vende nos topos já conhecidos. Só serve de referência — impossível na vida real.", color: C.top, dataKey: "topValue", resultKey: "topFinal", dash: "2 3" },
@@ -178,6 +180,7 @@ function SimulacaoHistoricaPage() {
       result.series.map((s) => ({
         label: s.label,
         simpleValue: conv(s.simpleValue),
+        soBtcValue: conv(s.soBtcValue),
         cycloValue: conv(s.cycloValue),
         ncValue: conv(s.ncValue),
         topValue: conv(s.topValue),
@@ -206,7 +209,7 @@ function SimulacaoHistoricaPage() {
         </div>
         <h1 className="text-2xl lg:text-3xl font-bold tracking-tight">Simulação Histórica</h1>
         <p className="text-muted-foreground mt-1">
-          Carteira BTC, ETH e SOL — DCA, ciclos de halving, topo histórico e regra das 75 semanas.
+          Carteira BTC, ETH e SOL — DCA, ciclos de halving, topo histórico, regra das 75 semanas e uma simulação sempre em BTC.
         </p>
       </div>
 
@@ -225,7 +228,7 @@ function SimulacaoHistoricaPage() {
           <div>
             <Label className="text-sm font-semibold">Composição da carteira</Label>
             <p className="text-[11px] text-muted-foreground mt-1">
-              Distribua os aportes entre BTC, ETH e SOL. Os percentuais são normalizados para totalizar 100%.
+              Distribua os aportes entre BTC, ETH e SOL. Os percentuais são normalizados para totalizar 100%. A estratégia “Só BTC · sempre” ignora esses percentuais.
             </p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -483,7 +486,7 @@ function SimulacaoHistoricaPage() {
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={chartData} margin={{ top: 4, right: 16, left: 0, bottom: 4 }}>
               <defs>
-                {(["simple", "cyclo", "nc", "top", "weeks75", "weeks75Lump"] as const).map((k) => (
+                {(["simple", "soBtc", "cyclo", "nc", "top", "weeks75", "weeks75Lump"] as const).map((k) => (
                   <linearGradient key={k} id={`g-${k}`} x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor={C[k]} stopOpacity={0.28} />
                     <stop offset="100%" stopColor={C[k]} stopOpacity={0} />
