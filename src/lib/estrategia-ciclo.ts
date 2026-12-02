@@ -44,7 +44,6 @@ export type SerieSimulacao = {
   label: string;
   priceBRL: number;
   simpleValue: number;
-  soBtcValue: number;
   cycloValue: number;
   ncValue: number;
   topValue: number;
@@ -69,7 +68,6 @@ export type ResultadoSimulacao = {
   buybackWindows: Array<{ start: string; end: string; cycle: number }>;
   worstCases: Array<{ cycle: number; start: string; peakDate: string; pct: number }>;
   simpleFinal: ResultadoFinal;
-  soBtcFinal: ResultadoFinal;
   cycloFinal: ResultadoFinal;
   ncFinal: ResultadoFinal;
   topFinal: ResultadoFinal;
@@ -359,15 +357,13 @@ export function runSimulation(
   const months = monthsBetween(simStart, simEnd);
   const pricesStart = pricesAt(toTime(simStart));
 
-  function initHoldings(w: Pesos = weights) {
+  function initHoldings() {
     const h = zeroHoldings();
-    if (initialValue > 0) buyInto(h, initialValue, pricesStart, w);
+    if (initialValue > 0) buyInto(h, initialValue, pricesStart, weights);
     return h;
   }
 
   let simpleH = initHoldings(), simpleInvested = 0;
-  // "Só BTC": mesmo aporte e mesmo valor inicial, mas sempre 100% em BTC.
-  let soBtcH = initHoldings(SO_BTC_PESOS), soBtcInvested = 0;
   let cycloH = initHoldings(), cycloCash = 0, cycloInvested = 0;
   let phase: Fase = "buy", cycleIdx = 0, buybackMonthly = 0, buybackMonthsLeft = 0;
   let ncH = initHoldings(), ncCash = 0, ncInvested = 0;
@@ -377,7 +373,6 @@ export function runSimulation(
 
   const initFlow = initialValue > 0 ? [{ date: simStart, amount: -initialValue }] : [];
   const simpleFlows = initFlow.slice(), cycloFlows = initFlow.slice(), ncFlows = initFlow.slice(), topFlows = initFlow.slice();
-  const soBtcFlows = initFlow.slice();
 
   const series: SerieSimulacao[] = [];
 
@@ -436,11 +431,6 @@ export function runSimulation(
     buyInto(simpleH, monthlyContribution, prices, weights);
     simpleInvested += monthlyContribution;
     simpleFlows.push({ date: m, amount: -monthlyContribution });
-
-    // A2 — DCA sempre 100% BTC, independentemente dos pesos da carteira
-    buyInto(soBtcH, monthlyContribution, prices, SO_BTC_PESOS);
-    soBtcInvested += monthlyContribution;
-    soBtcFlows.push({ date: m, amount: -monthlyContribution });
 
     // B — ciclo de halving (acumula caixa na pausa)
     const cyc = cycles[cycleIdx];
@@ -528,7 +518,6 @@ export function runSimulation(
       label: fmtDatePt(m),
       priceBRL: prices.BTC,
       simpleValue: portfolioValue(simpleH, prices),
-      soBtcValue: portfolioValue(soBtcH, prices),
       cycloValue: portfolioValue(cycloH, prices) + cycloCash,
       ncValue: portfolioValue(ncH, prices) + ncCash,
       topValue: portfolioValue(topH, prices) + topCash,
@@ -545,13 +534,11 @@ export function runSimulation(
   }
 
   const simpleValue = portfolioValue(simpleH, lastPrices);
-  const soBtcValue = portfolioValue(soBtcH, lastPrices);
   const cycloValue = portfolioValue(cycloH, lastPrices) + cycloCash;
   const ncValue = portfolioValue(ncH, lastPrices) + ncCash;
   const topValue = portfolioValue(topH, lastPrices) + topCash;
 
   simpleFlows.push({ date: simEnd, amount: simpleValue });
-  soBtcFlows.push({ date: simEnd, amount: soBtcValue });
   cycloFlows.push({ date: simEnd, amount: cycloValue });
   ncFlows.push({ date: simEnd, amount: ncValue });
   topFlows.push({ date: simEnd, amount: topValue });
@@ -600,7 +587,6 @@ export function runSimulation(
     buybackWindows,
     worstCases,
     simpleFinal: { holdings: simpleH, cash: 0, invested: simpleInvested, value: simpleValue, cagr: cagrApprox(simpleValue, simpleInvested), xirr: xirr(simpleFlows) },
-    soBtcFinal: { holdings: soBtcH, cash: 0, invested: soBtcInvested, value: soBtcValue, cagr: cagrApprox(soBtcValue, soBtcInvested), xirr: xirr(soBtcFlows) },
     cycloFinal: { holdings: cycloH, cash: cycloCash, invested: cycloInvested, value: cycloValue, phase, cagr: cagrApprox(cycloValue, cycloInvested), xirr: xirr(cycloFlows) },
     ncFinal: { holdings: ncH, cash: ncCash, invested: ncInvested, value: ncValue, phase: ncPhase, cagr: cagrApprox(ncValue, ncInvested), xirr: xirr(ncFlows) },
     topFinal: { holdings: topH, cash: topCash, invested: topInvested, value: topValue, phase: topPhase, cagr: cagrApprox(topValue, topInvested), xirr: xirr(topFlows) },

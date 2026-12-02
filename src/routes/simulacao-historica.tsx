@@ -33,6 +33,7 @@ import {
   parseMonthYear,
   clampToRange,
   normalizeWeights,
+  SO_BTC_PESOS,
   fmtQty,
   fmtUSD,
   assetBrlAt,
@@ -56,12 +57,12 @@ export const Route = createFileRoute("/simulacao-historica")({
       {
         name: "description",
         content:
-          "Compare sete estratégias de BTC, ETH e SOL, incluindo a regra das 75 semanas com recompra em 12 meses ou à vista e uma simulação sempre em BTC.",
+          "Compare seis estratégias de BTC, ETH e SOL — cada uma também em versão só BTC — incluindo a regra das 75 semanas com recompra em 12 meses ou à vista.",
       },
       { property: "og:title", content: "Simulação Histórica — CryptoDAO Familiar" },
       {
         property: "og:description",
-        content: "Sete estratégias de aporte mensal comparadas em dados históricos de BTC, ETH e SOL.",
+        content: "Seis estratégias de aporte mensal em dados históricos, cada uma também em versão 100% BTC.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -72,7 +73,6 @@ export const Route = createFileRoute("/simulacao-historica")({
 
 const C = {
   simple: "#10B981",
-  soBtc: "var(--primary)",
   cyclo: "#8B5CF6",
   nc: "#F59E0B",
   top: "#38BDF8",
@@ -87,16 +87,30 @@ const PHASE_LABEL: Record<Fase, string> = {
   sell: "venda",
 };
 
-type EstrategiaKey = "simple" | "soBtc" | "cyclo" | "nc" | "top" | "weeks75" | "weeks75Lump";
+const DATA_KEYS = ["simpleValue", "cycloValue", "ncValue", "topValue", "weeks75Value", "weeks75LumpValue"] as const;
+type DataKey = (typeof DATA_KEYS)[number];
+
+type EstrategiaKey = "simple" | "cyclo" | "nc" | "top" | "weeks75" | "weeks75Lump";
 type Estrategia = {
   key: EstrategiaKey;
   title: string;
   short: string;
   desc: string;
   color: string;
-  dataKey: string;
-  resultKey: "simpleFinal" | "soBtcFinal" | "cycloFinal" | "ncFinal" | "topFinal" | "weeks75Final" | "weeks75LumpFinal";
+  dataKey: DataKey;
+  resultKey: "simpleFinal" | "cycloFinal" | "ncFinal" | "topFinal" | "weeks75Final" | "weeks75LumpFinal";
   dash?: string;
+};
+
+// Uma linha = uma estratégia, na carteira escolhida ou na versão 100% BTC.
+type Linha = {
+  id: string;
+  s: Estrategia;
+  soBtc: boolean;
+  titulo: string;
+  data: ResultadoFinal;
+  dataKey: string;
+  dash?: string | undefined;
 };
 
 const PERIODOS_RAPIDOS = [1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 15] as const;
@@ -104,7 +118,6 @@ const FIM_DADOS = "07/2026";
 
 const STRATEGIES: Estrategia[] = [
   { key: "simple", title: "DCA simples", short: "DCA simples", desc: "Compra todo mês e nunca vende.", color: C.simple, dataKey: "simpleValue", resultKey: "simpleFinal" },
-  { key: "soBtc", title: "Só BTC · sempre", short: "Só BTC · sempre", desc: "Ignora a composição da carteira: compra 100% BTC todo mês e nunca vende.", color: C.soBtc, dataKey: "soBtcValue", resultKey: "soBtcFinal" },
   { key: "cyclo", title: "Ciclo de halving", short: "Ciclo de halving", desc: "Vende após o halving, guarda os aportes em caixa durante a pausa e depois recompra.", color: C.cyclo, dataKey: "cycloValue", resultKey: "cycloFinal" },
   { key: "nc", title: "Ciclo sem caixa", short: "Ciclo sem caixa", desc: "Igual ao ciclo de halving, mas não aporta nada durante a pausa.", color: C.nc, dataKey: "ncValue", resultKey: "ncFinal", dash: "4 3" },
   { key: "top", title: "Vende no topo histórico", short: "Vende no topo", desc: "Vende nos topos já conhecidos. Só serve de referência — impossível na vida real.", color: C.top, dataKey: "topValue", resultKey: "topFinal", dash: "2 3" },
@@ -123,6 +136,7 @@ function SimulacaoHistoricaPage() {
   const [phaseDays, setPhaseDays] = useState(365);
   const [moeda, setMoeda] = useState<"BRL" | "USD">("BRL");
   const [pesosRaw, setPesosRaw] = useState<Pesos>({ BTC: 100, ETH: 0, SOL: 0 });
+  const [mostrarSoBtc, setMostrarSoBtc] = useState(true);
 
   const simStartParsed = parseMonthYear(simStartRaw);
   const simEndParsed = parseMonthYear(simEndRaw);
@@ -140,13 +154,31 @@ function SimulacaoHistoricaPage() {
     [contribution, simStart, simEnd, initialValue, cycles, peakCycles, weights],
   );
 
+  // Segunda rodada, idêntica mas sempre 100% BTC: dá a versão "só BTC" de cada estratégia.
+  const resultBtc = useMemo(
+    () => (mostrarSoBtc ? runSimulation(contribution, simStart, simEnd, initialValue, cycles, peakCycles, SO_BTC_PESOS) : null),
+    [mostrarSoBtc, contribution, simStart, simEnd, initialValue, cycles, peakCycles],
+  );
+
   const [visiveis, setVisiveis] = useState<EstrategiaKey[]>(STRATEGIES.map((s) => s.key));
   const toggleEstrategia = (k: EstrategiaKey) =>
     setVisiveis((v) => (v.includes(k) ? v.filter((x) => x !== k) : [...v, k]));
   const shown = STRATEGIES.filter((s) => visiveis.includes(s.key));
-  const ranked = shown
-    .map((s) => ({ s, data: result[s.resultKey] }))
-    .sort((a, b) => b.data.value - a.data.value);
+  const linhas: Linha[] = shown.flatMap((s) => {
+    const base: Linha = { id: s.key, s, soBtc: false, titulo: s.title, data: result[s.resultKey], dataKey: s.dataKey, dash: s.dash };
+    if (!resultBtc) return [base];
+    const btc: Linha = {
+      id: `${s.key}Btc`,
+      s,
+      soBtc: true,
+      titulo: `${s.title} · só BTC`,
+      data: resultBtc[s.resultKey],
+      dataKey: `${s.dataKey}Btc`,
+      dash: s.dash ?? "5 3",
+    };
+    return [base, btc];
+  });
+  const ranked = [...linhas].sort((a, b) => b.data.value - a.data.value);
 
   const fmtMoney = (v: number) => (moeda === "BRL" ? fmtBRL(v) : fmtUSD(v / LAST_FX_RATE));
   const conv = (v: number) => (moeda === "BRL" ? v : v / LAST_FX_RATE);
@@ -177,17 +209,16 @@ function SimulacaoHistoricaPage() {
 
   const chartData = useMemo(
     () =>
-      result.series.map((s) => ({
-        label: s.label,
-        simpleValue: conv(s.simpleValue),
-        soBtcValue: conv(s.soBtcValue),
-        cycloValue: conv(s.cycloValue),
-        ncValue: conv(s.ncValue),
-        topValue: conv(s.topValue),
-        weeks75Value: conv(s.weeks75Value),
-        weeks75LumpValue: conv(s.weeks75LumpValue),
-      })),
-    [result.series, moeda],
+      result.series.map((s, i) => {
+        const row: Record<string, number | string> = { label: s.label };
+        const btc = resultBtc?.series[i];
+        for (const k of DATA_KEYS) {
+          row[k] = conv(s[k]);
+          if (btc) row[`${k}Btc`] = conv(btc[k]);
+        }
+        return row;
+      }),
+    [result.series, resultBtc, moeda],
   );
 
   function makeMonthHandler(setter: (v: string) => void) {
@@ -209,7 +240,7 @@ function SimulacaoHistoricaPage() {
         </div>
         <h1 className="text-2xl lg:text-3xl font-bold tracking-tight">Simulação Histórica</h1>
         <p className="text-muted-foreground mt-1">
-          Carteira BTC, ETH e SOL — DCA, ciclos de halving, topo histórico, regra das 75 semanas e uma simulação sempre em BTC.
+          Monte a carteira com BTC, ETH e SOL e compare cada estratégia com a versão dela só em Bitcoin.
         </p>
       </div>
 
@@ -228,7 +259,7 @@ function SimulacaoHistoricaPage() {
           <div>
             <Label className="text-sm font-semibold">Composição da carteira</Label>
             <p className="text-[11px] text-muted-foreground mt-1">
-              Distribua os aportes entre BTC, ETH e SOL. Os percentuais são normalizados para totalizar 100%. A estratégia “Só BTC · sempre” ignora esses percentuais.
+              Distribua os aportes entre BTC, ETH e SOL. Os percentuais são normalizados para totalizar 100%. A opção “Comparar com a versão só BTC” mostra cada estratégia também com 100% em Bitcoin, sem mudar estes percentuais.
             </p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -377,6 +408,21 @@ function SimulacaoHistoricaPage() {
             );
           })}
         </div>
+
+        <label className="flex items-start gap-3 rounded-lg border border-border px-3 py-2.5 cursor-pointer">
+          <Checkbox
+            checked={mostrarSoBtc}
+            onCheckedChange={() => setMostrarSoBtc((v) => !v)}
+            aria-label="Comparar com a versão só BTC de cada estratégia"
+            className="mt-0.5"
+          />
+          <span>
+            <span className="text-sm font-medium">Comparar com a versão só BTC</span>
+            <span className="block text-xs text-muted-foreground">
+              Mostra, ao lado de cada estratégia marcada, o resultado com 100% do aporte em Bitcoin — sem mexer na composição que você escolheu.
+            </span>
+          </span>
+        </label>
       </div>
 
       {shown.length === 0 ? (
@@ -391,17 +437,19 @@ function SimulacaoHistoricaPage() {
               <h2 className="font-semibold text-lg">Resumo — do maior para o menor valor final</h2>
             </div>
             <div className="divide-y divide-border">
-              {ranked.map(({ s, data }, i) => {
+              {ranked.map((l, i) => {
+                const { s } = l;
+                const data = l.data;
                 const ganho = data.value - data.invested;
                 const rentabTotal = data.invested > 0 ? (ganho / data.invested) * 100 : 0;
                 return (
-                  <div key={s.key} className="px-5 py-4 space-y-2">
+                  <div key={l.id} className="px-5 py-4 space-y-2">
                     {/* Linha 1: nome, valor final e rentabilidade total */}
                     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
                       <div className="flex items-center gap-2 min-w-0">
                         <span className="font-mono text-xs text-muted-foreground w-5 shrink-0">{i + 1}º</span>
                         <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: s.color }} />
-                        <span className="font-medium truncate">{s.short}</span>
+                        <span className="font-medium truncate">{l.titulo}</span>
                       </div>
                       <div className="flex items-baseline gap-4">
                         <span className="font-mono font-bold text-lg">{fmtMoney(data.value)}</span>
@@ -427,14 +475,14 @@ function SimulacaoHistoricaPage() {
 
           {/* Cards */}
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-            {shown.map((s) => (
+            {linhas.map((l) => (
               <ResultCard
-                key={s.key}
-                rank={ranked.findIndex((r) => r.s.key === s.key) + 1}
-                strategy={s}
-                data={result[s.resultKey]}
+                key={l.id}
+                rank={ranked.findIndex((r) => r.id === l.id) + 1}
+                strategy={{ ...l.s, title: l.titulo, desc: l.soBtc ? `${l.s.desc} Aqui, 100% do aporte vai para BTC.` : l.s.desc }}
+                data={l.data}
                 fmtMoney={fmtMoney}
-                retirada={retiradaMensal(result[s.resultKey].value)}
+                retirada={retiradaMensal(l.data.value)}
                 taxaLabel={taxaLabel}
               />
             ))}
@@ -486,10 +534,10 @@ function SimulacaoHistoricaPage() {
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={chartData} margin={{ top: 4, right: 16, left: 0, bottom: 4 }}>
               <defs>
-                {(["simple", "soBtc", "cyclo", "nc", "top", "weeks75", "weeks75Lump"] as const).map((k) => (
-                  <linearGradient key={k} id={`g-${k}`} x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor={C[k]} stopOpacity={0.28} />
-                    <stop offset="100%" stopColor={C[k]} stopOpacity={0} />
+                {linhas.map((l) => (
+                  <linearGradient key={l.id} id={`g-${l.id}`} x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor={l.s.color} stopOpacity={l.soBtc ? 0.12 : 0.28} />
+                    <stop offset="100%" stopColor={l.s.color} stopOpacity={0} />
                   </linearGradient>
                 ))}
               </defs>
@@ -519,16 +567,16 @@ function SimulacaoHistoricaPage() {
                   strokeOpacity={0}
                 />
               ))}
-              {shown.map((s) => (
+              {linhas.map((l) => (
                 <Area
-                  key={s.key}
+                  key={l.id}
                   type="monotone"
-                  dataKey={s.dataKey}
-                  name={s.short}
-                  stroke={s.color}
-                  fill={`url(#g-${s.key})`}
-                  strokeWidth={2}
-                  strokeDasharray={s.dash}
+                  dataKey={l.dataKey}
+                  name={l.titulo}
+                  stroke={l.s.color}
+                  fill={`url(#g-${l.id})`}
+                  strokeWidth={l.soBtc ? 1.5 : 2}
+                  strokeDasharray={l.dash}
                 />
               ))}
             </AreaChart>

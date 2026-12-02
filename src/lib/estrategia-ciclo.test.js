@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { build75WeekCycles, buildCycles, buildPeakCycles, runSimulation, getStatus, buildIcs, toTime, pricesAt, normalizeWeights } from "./estrategia-ciclo";
+import { build75WeekCycles, buildCycles, buildPeakCycles, runSimulation, getStatus, buildIcs, toTime, pricesAt, normalizeWeights, SO_BTC_PESOS } from "./estrategia-ciclo";
 
 const weights = { BTC: 1, ETH: 0, SOL: 0 };
 const simulate = (start, end, initial = 0, monthly = 10) => runSimulation(monthly, start, end, initial, buildCycles(), buildPeakCycles(), weights);
@@ -100,26 +100,21 @@ describe("Carteira multiativo", () => {
   });
 });
 
-describe("Só BTC · sempre", () => {
-  test("compra apenas BTC mesmo quando a carteira tem ETH e SOL", () => {
-    const r = runSimulation(10, "2021-01-01", "2026-07-01", 300, buildCycles(), buildPeakCycles(), normalizeWeights({ BTC: 50, ETH: 30, SOL: 20 }));
-    expect(r.soBtcFinal.holdings.ETH).toBe(0);
-    expect(r.soBtcFinal.holdings.SOL).toBe(0);
-    expect(r.soBtcFinal.holdings.BTC).toBeGreaterThan(0);
-    // 67 aportes mensais de R$ 10 entre 01/2021 e 07/2026; o valor inicial de R$ 300
-    // entra inteiro em BTC, não na mistura escolhida.
-    expect(r.soBtcFinal.invested).toBe(670);
-    expect(r.soBtcFinal.invested).toBe(r.simpleFinal.invested);
-    expect(r.soBtcFinal.value).toBeGreaterThan(r.soBtcFinal.invested);
-    expect(r.soBtcFinal.value).not.toBeCloseTo(r.simpleFinal.value, 0);
-  });
-
-  test("com carteira 100% BTC, coincide com o DCA simples", () => {
-    const r = simulate("2016-07-01", "2026-07-01");
-    expect(r.soBtcFinal.value).toBeCloseTo(r.simpleFinal.value, 6);
-    expect(r.soBtcFinal.holdings.BTC).toBeCloseTo(r.simpleFinal.holdings.BTC, 10);
-    expect(r.soBtcFinal.invested).toBe(r.simpleFinal.invested);
-    const last = r.series[r.series.length - 1];
-    expect(last.soBtcValue).toBeCloseTo(last.simpleValue, 6);
+describe("Versão só BTC de cada estratégia", () => {
+  test("rodar com SO_BTC_PESOS zera ETH e SOL em todas as estratégias", () => {
+    const args = [10, "2016-07-01", "2026-07-01", 300, buildCycles(), buildPeakCycles()];
+    const btc = runSimulation(...args, SO_BTC_PESOS);
+    const mista = runSimulation(...args, normalizeWeights({ BTC: 50, ETH: 30, SOL: 20 }));
+    const finais = [btc.simpleFinal, btc.cycloFinal, btc.ncFinal, btc.topFinal, btc.weeks75Final, btc.weeks75LumpFinal];
+    for (const f of finais) {
+      expect(f.holdings.ETH).toBe(0);
+      expect(f.holdings.SOL).toBe(0);
+    }
+    // A carteira mista continua existindo na rodada original, com os mesmos aportes.
+    expect(mista.simpleFinal.holdings.ETH).toBeGreaterThan(0);
+    expect(mista.simpleFinal.holdings.SOL).toBeGreaterThan(0);
+    expect(btc.simpleFinal.invested).toBe(mista.simpleFinal.invested);
+    expect(btc.simpleFinal.holdings.BTC).toBeGreaterThan(mista.simpleFinal.holdings.BTC);
+    expect(btc.simpleFinal.value).not.toBeCloseTo(mista.simpleFinal.value, 0);
   });
 });

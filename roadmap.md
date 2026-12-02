@@ -8,3 +8,4 @@
 - [x] Add R$ 2,000,000 milestone: additional timing from R$ 1M and total timing, tested and verified live.
 - [x] Add optional contribution stop at a chosen portfolio value, keeping projections and milestones consistent; test and verify live.
 - [x] Restore BTC, ETH and SOL allocation controls in historical simulation; test and verify live.
+- [x] Add a 100% BTC variant of every strategy next to the custom allocation; test and verify live.
